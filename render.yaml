@@ -1,6 +1,17 @@
 # Render blueprint — funfinance
 # Workspace: funfinance   (never paisa-pocket)
 # Type: Web Service — the AI coach API must stay server-side so the LLM key never reaches the browser.
+#
+# Node pin: 26.7.0 is the version the build actually runs under on this machine —
+# ~/.local/bin/node precedes /opt/homebrew/bin/node on PATH (Homebrew also has 26.8.1
+# installed). Render resolves NODE_VERSION and .node-version against upstream nodejs.org,
+# so pinning the same version here keeps the local pre-verify and the deployed build on
+# one toolchain.
+#
+# Naming: the service must be named `funfinance`. Render de-duplicates a Blueprint
+# instance against its own name, so the Blueprint instance is named `pocket-pal-blueprint`.
+# If it is renamed back to `funfinance`, Render appends a suffix and the service lands as
+# funfinance-XXXX with a mangled hostname.
 services:
   - type: web
     name: funfinance
