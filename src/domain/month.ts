@@ -1,7 +1,7 @@
 import { directionOf } from './categories'
 import { daysCounted, daysInMonth, firstWeekday, isoOf, monthKeyOf } from './dates'
 import { roundCents } from './money'
-import type { DayCell, DayDetail, DayState, IsoDate, MonthKey, MonthView, Transaction } from './types'
+import type { DayCell, DayDetail, DayState, IsoDate, MonthKey, MonthView, TodayLine, Transaction } from './types'
 
 /**
  * The red/green rule (spec v2.2). Colour is decided on the ROUNDED cents,
@@ -45,6 +45,14 @@ export function computeMonth(txs: readonly Transaction[], mk: MonthKey, today: I
   const spentPerDayRaw = N === 0 ? 0 : spent / N
   const netRaw = A - spentPerDayRaw
 
+  // Item 2: only on the current month. Today's share is the same A as every other day;
+  // state follows the rounded cents, so $0.00 is always neutral.
+  let todayLine: TodayLine | null = null
+  if (mk === monthKeyOf(today)) {
+    const left = A - spentByDay[Number(today.slice(8, 10))]
+    todayLine = { leftCents: roundCents(left), state: stateOf(left) }
+  }
+
   const days: DayCell[] = []
   for (let day = 1; day <= D; day++) {
     const s = spentByDay[day]
@@ -66,6 +74,7 @@ export function computeMonth(txs: readonly Transaction[], mk: MonthKey, today: I
     earnedCents: earned,
     spentCents: spent,
     allowance: A,
+    today: todayLine,
     header: {
       earnedPerDay: roundCents(A),
       spentPerDay: roundCents(spentPerDayRaw),

@@ -6,6 +6,11 @@ export const copy = {
   loading: 'Opening your calendar…',
   storageUnavailable: "This browser isn't letting Pocket Pal save on this device. Try a regular (non-private) window.",
   header: { earned: 'Earned / day', spent: 'Spent / day', net: 'Net / day' },
+  today: {
+    left: (amount: string) => `${amount} left today`,
+    past: (amount: string) => `${amount} past today's share`,
+    even: "On today's share",
+  },
   nav: { previous: 'Previous month', next: 'Next month' },
   calendarLabel: 'Month calendar',
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],

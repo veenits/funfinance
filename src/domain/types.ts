@@ -51,6 +51,12 @@ export interface MonthHeader {
   netState: Exclude<DayState, 'future'>
 }
 
+/** Item 2: today's share line. leftCents = roundCents(allowance − today's money out), signed. */
+export interface TodayLine {
+  leftCents: number
+  state: Exclude<DayState, 'future'>
+}
+
 export interface MonthView {
   monthKey: MonthKey
   daysInMonth: number
@@ -62,6 +68,8 @@ export interface MonthView {
   spentCents: number
   /** A = earnedCents / daysInMonth, in cents, UNROUNDED. Display via roundCents. */
   allowance: number
+  /** Today's share line; null on any month that is not today's month. */
+  today: TodayLine | null
   header: MonthHeader
   /** Length = daysInMonth, day 1 first. */
   days: DayCell[]

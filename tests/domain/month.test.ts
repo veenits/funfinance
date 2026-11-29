@@ -110,6 +110,39 @@ describe('F6 — month navigation and empty months', () => {
   })
 })
 
+describe('item 2 — left today line', () => {
+  it('green: Pay $900 on day 1 and Food $12 today leaves $18.00', () => {
+    const txs = [tx('2026-11-01', 'Pay', 900), tx('2026-11-15', 'Food', 12)]
+    const v = computeMonth(txs, NOV, TODAY)
+    expect(v.today).toEqual({ leftCents: 1_800, state: 'green' })
+  })
+  it('red: adding Fun $20 today puts it $2.00 past, from the same view', () => {
+    const txs = [tx('2026-11-01', 'Pay', 900), tx('2026-11-15', 'Food', 12), tx('2026-11-15', 'Fun', 20)]
+    const v = computeMonth(txs, NOV, TODAY)
+    expect(v.today).toEqual({ leftCents: -2_00, state: 'red' })
+  })
+  it('neutral: spending exactly the share today is $0.00', () => {
+    const txs = [tx('2026-11-01', 'Pay', 900), tx('2026-11-15', 'Food', 30)]
+    const v = computeMonth(txs, NOV, TODAY)
+    expect(v.today).toEqual({ leftCents: 0, state: 'neutral' })
+  })
+  it('income dated today lifts the share, never counts as spending', () => {
+    const txs = [tx('2026-11-15', 'Pay', 900)]
+    const v = computeMonth(txs, NOV, TODAY)
+    expect(v.today).toEqual({ leftCents: 3_000, state: 'green' })
+  })
+  it('hidden on a past month and on a future month', () => {
+    expect(computeMonth(baseFixture(), NOV, '2026-12-01').today).toBeNull()
+    expect(computeMonth(baseFixture(), '2026-12', TODAY).today).toBeNull()
+  })
+  it('state follows the rounded cents: a fraction under the share is neutral', () => {
+    // $100 over 31 days → share 322.58¢; spending $3.23 today leaves −0.42¢ → $0.00.
+    const txs = [tx('2026-01-01', 'Pay', 100), tx('2026-01-15', 'Food', 3.23)]
+    const v = computeMonth(txs, '2026-01', '2026-01-15')
+    expect(v.today).toEqual({ leftCents: 0, state: 'neutral' })
+  })
+})
+
 describe('month lengths', () => {
   const cases: [string, number, string][] = [
     ['2026-02', 28, '$10.00'], // 280 / 28

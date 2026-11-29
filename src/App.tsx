@@ -6,6 +6,7 @@ import { CalendarGrid } from './components/CalendarGrid'
 import { DayDetail } from './components/DayDetail'
 import { MonthNav } from './components/MonthNav'
 import { PerDayHeader } from './components/PerDayHeader'
+import { TodayLine } from './components/TodayLine'
 import { TransactionForm } from './components/TransactionForm'
 import { addTransaction, deleteTransaction, updateTransaction } from './lib/repo'
 import { useMonthTransactions } from './lib/useMonthTransactions'
@@ -55,6 +56,7 @@ export default function App() {
           <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
         ) : (
           <>
+            <TodayLine view={view} />
             <PerDayHeader view={view} />
             <MonthNav label={`${MONTHS[m - 1]} ${y}`} onPrevious={() => go(-1)} onNext={() => go(1)} />
             <CalendarGrid view={view} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
