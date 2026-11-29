@@ -1,7 +1,11 @@
 # Render blueprint — funfinance
 # Workspace: funfinance   (never paisa-pocket)
 # Type: Web Service (zero-dependency Node server in server/server.mjs serves dist/ and /health).
-# NODE_ENV is deliberately NOT set: npm would skip devDependencies and the Vite build would fail.
+# npm ci omits devDependencies in Render's build environment, so the build
+# command must pass --include=dev. Render sets NODE_ENV=production by default
+# for Node services (this service only sets NODE_VERSION), so leaving NODE_ENV
+# unset changes nothing. Do not rely on Render's "NODE_ENV is runtime only"
+# note: the build still omitted devDependencies.
 #
 # Node pin: 26.7.0 is the version the build actually runs under on this machine —
 # ~/.local/bin/node precedes /opt/homebrew/bin/node on PATH (Homebrew also has 26.8.1
@@ -19,7 +23,7 @@ services:
     runtime: node
     plan: free
     region: oregon
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
     autoDeployTrigger: commit
