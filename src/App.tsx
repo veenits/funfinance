@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addMonths, computeMonth, dayDetail, monthKeyOf } from './domain'
-import type { TransactionInput } from './domain'
+import type { IsoDate, TransactionInput } from './domain'
 import { copy } from './copy'
 import { CalendarGrid } from './components/CalendarGrid'
 import { DayDetail } from './components/DayDetail'
@@ -45,11 +45,13 @@ export default function App() {
     if (result.ok) rememberLastSpendCategory(result.value.category)
     return result
   }
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheet, setSheet] = useState<{ date?: IsoDate } | null>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
   const closeSheet = () => {
-    setSheetOpen(false)
-    fabRef.current?.focus()
+    const fromDetail = sheet?.date !== undefined
+    setSheet(null)
+    if (fromDetail) requestAnimationFrame(() => document.getElementById('add-on-this-day')?.focus())
+    else fabRef.current?.focus()
   }
 
   return (
@@ -81,6 +83,7 @@ export default function App() {
                 onClose={() => setSelected(null)}
                 onUpdate={(id, input) => updateTransaction(id, input, today)}
                 onDelete={deleteTransaction}
+                onAddOnThisDay={() => setSheet({ date: detail.date })}
               />
             )}
             <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
@@ -97,12 +100,12 @@ export default function App() {
         ref={fabRef}
         type="button"
         aria-label={copy.quickAdd.open}
-        onClick={() => setSheetOpen(true)}
+        onClick={() => setSheet({})}
         className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-stone-800 text-2xl font-medium text-stone-50 shadow-lg transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
       >
         +
       </button>
-      {sheetOpen && <QuickAddSheet today={today} onSubmit={add} onClose={closeSheet} />}
+      {sheet && <QuickAddSheet today={today} date={sheet.date} onSubmit={add} onClose={closeSheet} />}
     </div>
   )
 }

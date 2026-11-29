@@ -91,20 +91,23 @@ export function QuickAddSheet({
     </div>
   )
 
+  const isToday = date === today
+  const title = isToday ? copy.quickAdd.title : copy.quickAdd.titleOnDay(friendlyDate(date))
+
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={copy.quickAdd.title}>
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label={copy.quickAdd.close} onClick={onClose} className="absolute inset-0 cursor-default bg-stone-900/40" />
       <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-stone-900">{copy.quickAdd.title}</h2>
-            <p className="text-sm text-stone-600">{date === today ? copy.quickAdd.todayLabel : friendlyDate(date)}</p>
+            <h2 className="text-base font-semibold text-stone-900">{title}</h2>
+            <p className="text-sm text-stone-600">{isToday ? copy.quickAdd.todayLabel : friendlyDate(date)}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full border border-stone-300 px-3 py-1 text-sm text-stone-800 hover:bg-stone-100">
             {copy.quickAdd.close}
           </button>
         </div>
-        <form onSubmit={submit} noValidate className="space-y-3" aria-label={copy.quickAdd.title}>
+        <form onSubmit={submit} noValidate className="space-y-3" aria-label={title}>
           <div>
             <label htmlFor="quick-amount" className="mb-1 block text-sm font-medium text-stone-700">{copy.form.amount}</label>
             <input

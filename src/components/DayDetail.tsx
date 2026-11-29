@@ -19,12 +19,14 @@ export function DayDetail({
   onClose,
   onUpdate,
   onDelete,
+  onAddOnThisDay,
 }: {
   detail: Detail
   today: IsoDate
   onClose: () => void
   onUpdate: (id: string, input: TransactionInput) => Promise<ValidationResult>
   onDelete: (id: string) => Promise<void>
+  onAddOnThisDay: () => void
 }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Transaction | null>(null)
@@ -89,6 +91,17 @@ export function DayDetail({
             )
           })}
         </ul>
+      )}
+
+      {detail.state !== 'future' && (
+        <button
+          type="button"
+          id="add-on-this-day"
+          onClick={onAddOnThisDay}
+          className="mt-3 w-full rounded-full border border-stone-300 px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        >
+          {copy.detail.addOnThisDay}
+        </button>
       )}
 
       {deleting && (

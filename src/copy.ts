@@ -21,6 +21,7 @@ export const copy = {
     close: 'Close',
     edit: 'Edit',
     delete: 'Delete',
+    addOnThisDay: 'Add on this day',
     in: 'in',
     out: 'out',
   },
@@ -46,6 +47,7 @@ export const copy = {
   quickAdd: {
     open: 'Add to today',
     title: 'Add to today',
+    titleOnDay: (date: string) => `Add to ${date}`,
     todayLabel: 'Today',
     close: 'Close',
     save: 'Save',
