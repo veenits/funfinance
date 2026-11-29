@@ -13,7 +13,7 @@ services:
     autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
-        value: "24"
+        value: "26.7.0"
       - key: NODE_ENV
         value: production
       # Provider details belong to the user's own account — prompted at Blueprint creation, never in the repo.
