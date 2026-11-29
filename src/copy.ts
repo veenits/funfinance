@@ -38,12 +38,6 @@ export const copy = {
     cancel: 'Cancel',
     saveError: "Couldn't save that on this device. Please try again.",
   },
-  confirm: {
-    title: 'Delete this transaction?',
-    body: 'This takes it out of your calendar.',
-    yes: 'Delete',
-    no: 'Keep it',
-  },
   quickAdd: {
     open: 'Add to today',
     title: 'Add to today',

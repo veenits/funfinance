@@ -9,7 +9,7 @@ import { PerDayHeader } from './components/PerDayHeader'
 import { QuickAddSheet } from './components/QuickAddSheet'
 import { TodayLine } from './components/TodayLine'
 import { TransactionForm } from './components/TransactionForm'
-import { addTransaction, deleteTransaction, updateTransaction } from './lib/repo'
+import { addTransaction, deleteTransaction, restoreTransaction, updateTransaction } from './lib/repo'
 import { rememberLastSpendCategory } from './lib/lastSpendCategory'
 import { useMonthTransactions } from './lib/useMonthTransactions'
 import { useToday } from './lib/useToday'
@@ -84,6 +84,7 @@ export default function App() {
                 onUpdate={(id, input) => updateTransaction(id, input, today)}
                 onDelete={deleteTransaction}
                 onAddOnThisDay={() => setSheet({ date: detail.date })}
+                onRestore={restoreTransaction}
               />
             )}
             <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">

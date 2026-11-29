@@ -25,6 +25,14 @@ export async function updateTransaction(
   return result
 }
 
-export async function deleteTransaction(id: string): Promise<void> {
-  await db.transactions.delete(id)
+/** Item 5: returns the removed row so the caller can offer Undo. */
+export async function deleteTransaction(id: string): Promise<Transaction | undefined> {
+  const row = await db.transactions.get(id)
+  if (row !== undefined) await db.transactions.delete(id)
+  return row
+}
+
+/** Item 5: Undo puts a removed row back exactly as it was — same id, date, amount, timestamps. */
+export async function restoreTransaction(row: Transaction): Promise<void> {
+  await db.transactions.put(row)
 }
