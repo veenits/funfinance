@@ -11,6 +11,10 @@ export const copy = {
     past: (amount: string) => `${amount} past today's share`,
     even: "On today's share",
   },
+  monthLeft: {
+    left: (amount: string, perDay: string) => `${amount} left this month · ${perDay} a day for the rest of the month`,
+    past: (amount: string) => `${amount} past this month's income`,
+  },
   nav: { previous: 'Previous month', next: 'Next month' },
   calendarLabel: 'Month calendar',
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],

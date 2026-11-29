@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { addMonths, computeMonth, dayDetail, monthKeyOf } from './domain'
+import { addMonths, computeMonth, computeRemainder, dayDetail, monthKeyOf } from './domain'
 import type { IsoDate, TransactionInput } from './domain'
 import { copy } from './copy'
 import { CalendarGrid } from './components/CalendarGrid'
 import { DayDetail } from './components/DayDetail'
+import { MonthLeftLine } from './components/MonthLeftLine'
 import { MonthNav } from './components/MonthNav'
 import { PerDayHeader } from './components/PerDayHeader'
 import { QuickAddSheet } from './components/QuickAddSheet'
@@ -54,6 +55,15 @@ export default function App() {
     else fabRef.current?.focus()
   }
 
+  // Item 10: current month with real income only — hidden by item 6's prompt/estimate states and on other months.
+  const remainder = useMemo(
+    () =>
+      month === monthKeyOf(today)
+        ? computeRemainder(view.earnedCents, view.spentCents, view.daysInMonth, Number(today.slice(8, 10)))
+        : null,
+    [view, month, today],
+  )
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-stone-200 bg-white/70 backdrop-blur">
@@ -72,6 +82,7 @@ export default function App() {
         ) : (
           <>
             <TodayLine view={view} />
+            {remainder && <MonthLeftLine remainder={remainder} />}
             <PerDayHeader view={view} />
             <MonthNav label={`${MONTHS[m - 1]} ${y}`} onPrevious={() => go(-1)} onNext={() => go(1)} />
             <CalendarGrid view={view} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
