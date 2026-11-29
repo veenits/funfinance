@@ -12,6 +12,7 @@ import { TransactionForm } from './components/TransactionForm'
 import { addTransaction, deleteTransaction, restoreTransaction, updateTransaction } from './lib/repo'
 import { rememberLastSpendCategory } from './lib/lastSpendCategory'
 import { useMonthTransactions } from './lib/useMonthTransactions'
+import { usePrevMonthIncome } from './lib/usePrevMonthIncome'
 import { useToday } from './lib/useToday'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -21,9 +22,10 @@ export default function App() {
   const [month, setMonth] = useState(() => monthKeyOf(today))
   const [selected, setSelected] = useState<string | null>(null)
   const txs = useMonthTransactions(month)
+  const prevIncome = usePrevMonthIncome(month)
 
   // F4: any write re-runs the live query, which re-runs this memo. No reload step.
-  const view = useMemo(() => computeMonth(txs ?? [], month, today), [txs, month, today])
+  const view = useMemo(() => computeMonth(txs ?? [], month, today, prevIncome ?? 0), [txs, month, today, prevIncome])
   const detail = useMemo(
     () => (selected && selected.startsWith(month) ? dayDetail(txs ?? [], selected, view) : null),
     [txs, selected, month, view],
@@ -71,8 +73,17 @@ export default function App() {
           <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
         ) : (
           <>
-            <TodayLine view={view} />
-            <PerDayHeader view={view} />
+            {/* Item 6: with no income this month and none last month, one sentence replaces the header lines. */}
+            {view.allowanceSource === 'none' ? (
+              <p role="status" data-testid="income-prompt" className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-base font-medium text-stone-800">
+                {copy.incomePrompt}
+              </p>
+            ) : (
+              <>
+                <TodayLine view={view} />
+                <PerDayHeader view={view} />
+              </>
+            )}
             <MonthNav label={`${MONTHS[m - 1]} ${y}`} onPrevious={() => go(-1)} onNext={() => go(1)} />
             <CalendarGrid view={view} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
             {detail && (

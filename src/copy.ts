@@ -5,7 +5,8 @@ export const copy = {
   privacy: 'your data stays on this device',
   loading: 'Opening your calendar…',
   storageUnavailable: "This browser isn't letting Fun Finance save on this device. Try a regular (non-private) window.",
-  header: { earned: 'Earned / day', spent: 'Spent / day', net: 'Net / day' },
+  header: { earned: 'Earned / day', spent: 'Spent / day', net: 'Net / day', estimate: 'estimate' },
+  incomePrompt: 'Add your income to see your daily allowance.',
   today: {
     left: (amount: string) => `${amount} left today`,
     past: (amount: string) => `${amount} past today's share`,

@@ -174,10 +174,12 @@ describe('spending above the allowance', () => {
     for (let d = 1; d <= 15; d++) expect(cell(v, d)).toEqual({ state: 'red', text: '−$15.00' })
     expect(header(v)).toEqual({ earned: '$10.00', spent: '$25.00', net: '−$15.00', netState: 'red' })
   })
-  it('a month with spending and no income is red on spend days and grey elsewhere', () => {
+  it('a current month with spending and no income is neutral on spend days (item 6 rule 3), red on a past month', () => {
     const v = computeMonth([tx('2026-11-02', 'Fun', 12.4)], NOV, TODAY)
-    expect(cell(v, 2)).toEqual({ state: 'red', text: '−$12.40' })
+    expect(cell(v, 2)).toEqual({ state: 'neutral', text: '−$12.40' })
     expect(cell(v, 1)).toEqual({ state: 'neutral', text: '$0.00' })
+    const past = computeMonth([tx('2026-10-02', 'Fun', 12.4)], '2026-10', TODAY)
+    expect(cell(past, 2)).toEqual({ state: 'red', text: '−$12.40' })
   })
 })
 

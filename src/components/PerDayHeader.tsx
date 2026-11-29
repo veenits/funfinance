@@ -15,6 +15,11 @@ export function PerDayHeader({ view }: { view: MonthView }) {
         <dd className="mt-1 text-lg font-semibold text-stone-900 sm:text-xl" data-testid="earned-per-day">
           {formatMoney(header.earnedPerDay)}
         </dd>
+        {view.allowanceSource === 'estimate' && (
+          <dd className="mt-1">
+            <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800">{copy.header.estimate}</span>
+          </dd>
+        )}
       </div>
       <div className={item}>
         <dt className={label}>{copy.header.spent}</dt>

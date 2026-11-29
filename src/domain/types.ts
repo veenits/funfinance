@@ -33,6 +33,9 @@ export interface Transaction {
 
 export type DayState = 'green' | 'red' | 'neutral' | 'future'
 
+/** Item 6: where the allowance comes from. Only the current month can leave 'real'. */
+export type AllowanceSource = 'real' | 'estimate' | 'none'
+
 export interface DayCell {
   date: IsoDate
   day: number
@@ -68,6 +71,8 @@ export interface MonthView {
   spentCents: number
   /** A = earnedCents / daysInMonth, in cents, UNROUNDED. Display via roundCents. */
   allowance: number
+  /** Item 6: 'estimate' when A comes from last month's income, 'none' when there is no allowance. */
+  allowanceSource: AllowanceSource
   /** Today's share line; null on any month that is not today's month. */
   today: TodayLine | null
   header: MonthHeader
