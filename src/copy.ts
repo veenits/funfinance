@@ -17,6 +17,10 @@ export const copy = {
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   legend: { green: 'Under your allowance', red: 'Over your allowance', neutral: 'Right on it' },
   futureDay: 'not yet',
+  whereItWent: {
+    title: 'Where it went',
+    empty: 'No spending yet this month',
+  },
   detail: {
     empty: 'Nothing logged on this day.',
     close: 'Close',

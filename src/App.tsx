@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { addMonths, computeMonth, dayDetail, monthKeyOf } from './domain'
+import { addMonths, computeMonth, dayDetail, monthKeyOf, spendByCategory } from './domain'
 import type { IsoDate, TransactionInput } from './domain'
 import { copy } from './copy'
 import { CalendarGrid } from './components/CalendarGrid'
@@ -9,6 +9,7 @@ import { PerDayHeader } from './components/PerDayHeader'
 import { QuickAddSheet } from './components/QuickAddSheet'
 import { TodayLine } from './components/TodayLine'
 import { TransactionForm } from './components/TransactionForm'
+import { WhereItWent } from './components/WhereItWent'
 import { addTransaction, deleteTransaction, restoreTransaction, updateTransaction } from './lib/repo'
 import { rememberLastSpendCategory } from './lib/lastSpendCategory'
 import { useMonthTransactions } from './lib/useMonthTransactions'
@@ -30,6 +31,8 @@ export default function App() {
     () => (selected && selected.startsWith(month) ? dayDetail(txs ?? [], selected, view) : null),
     [txs, selected, month, view],
   )
+  // Item 9: the month on screen only; updates with no reload when a transaction changes.
+  const whereRows = useMemo(() => spendByCategory(txs ?? []), [txs])
 
   // A day that stops being elapsed (clock moved back) can't stay selected.
   useEffect(() => {
@@ -98,6 +101,7 @@ export default function App() {
                 onRestore={restoreTransaction}
               />
             )}
+            <WhereItWent rows={whereRows} />
             <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
               <h2 id="add-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.addTitle}</h2>
               <TransactionForm today={today} onSubmit={add} />
