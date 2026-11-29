@@ -1,0 +1,38 @@
+import { formatMoney, formatSigned, spokenSigned } from '../domain'
+import type { MonthView } from '../domain'
+import { copy } from '../copy'
+
+const TEXT = { green: 'text-emerald-800', red: 'text-rose-800', neutral: 'text-stone-700' } as const
+
+export function PerDayHeader({ view }: { view: MonthView }) {
+  const { header } = view
+  const item = 'rounded-2xl border border-stone-200 bg-white px-3 py-3 text-center sm:px-4'
+  const label = 'text-xs font-medium text-stone-600'
+  return (
+    <dl className="grid grid-cols-3 gap-2" data-testid="per-day-header">
+      <div className={item}>
+        <dt className={label}>{copy.header.earned}</dt>
+        <dd className="mt-1 text-lg font-semibold text-stone-900 sm:text-xl" data-testid="earned-per-day">
+          {formatMoney(header.earnedPerDay)}
+        </dd>
+      </div>
+      <div className={item}>
+        <dt className={label}>{copy.header.spent}</dt>
+        <dd className="mt-1 text-lg font-semibold text-stone-900 sm:text-xl" data-testid="spent-per-day">
+          {formatMoney(header.spentPerDay)}
+        </dd>
+      </div>
+      <div className={item}>
+        <dt className={label}>{copy.header.net}</dt>
+        <dd
+          className={`mt-1 text-lg font-semibold sm:text-xl ${TEXT[header.netState]}`}
+          data-testid="net-per-day"
+          data-state={header.netState}
+          aria-label={spokenSigned(header.netPerDay)}
+        >
+          {formatSigned(header.netPerDay)}
+        </dd>
+      </div>
+    </dl>
+  )
+}

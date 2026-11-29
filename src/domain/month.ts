@@ -1,0 +1,95 @@
+import { directionOf } from './categories'
+import { daysCounted, daysInMonth, firstWeekday, isoOf, monthKeyOf } from './dates'
+import { roundCents } from './money'
+import type { DayCell, DayDetail, DayState, IsoDate, MonthKey, MonthView, Transaction } from './types'
+
+/**
+ * The red/green rule (spec v2.2). Colour is decided on the ROUNDED cents,
+ * so a value displayed as $0.00 is always neutral.
+ */
+export function stateOf(unroundedCents: number): Exclude<DayState, 'future'> {
+  const c = roundCents(unroundedCents)
+  if (c > 0) return 'green'
+  if (c < 0) return 'red'
+  return 'neutral'
+}
+
+/**
+ * Build everything the calendar and header need for one month.
+ * - A = month earned / D (all days in month). Income only feeds A, never its own day.
+ * - Elapsed day (day ≤ N): value = A − that day's spend. Later days are 'future' with no value.
+ * - Spent / day = month spent / N (0 when N = 0). Net / day = A − Spent / day.
+ * - Future month (N = 0): every header value is 0.
+ * - Transactions outside `mk` are ignored. A row dated after today still counts toward totals,
+ *   but its day stays 'future'.
+ */
+export function computeMonth(txs: readonly Transaction[], mk: MonthKey, today: IsoDate): MonthView {
+  const D = daysInMonth(mk)
+  const N = daysCounted(mk, today)
+  const spentByDay = new Array<number>(D + 1).fill(0)
+  let earned = 0
+  let spent = 0
+
+  for (const t of txs) {
+    if (monthKeyOf(t.date) !== mk) continue
+    if (directionOf(t.category) === 'in') {
+      earned += t.amountCents
+    } else {
+      spent += t.amountCents
+      const day = Number(t.date.slice(8, 10))
+      if (day >= 1 && day <= D) spentByDay[day] += t.amountCents
+    }
+  }
+
+  const A = N === 0 ? 0 : earned / D
+  const spentPerDayRaw = N === 0 ? 0 : spent / N
+  const netRaw = A - spentPerDayRaw
+
+  const days: DayCell[] = []
+  for (let day = 1; day <= D; day++) {
+    const s = spentByDay[day]
+    const elapsed = day <= N
+    days.push({
+      date: isoOf(mk, day),
+      day,
+      spentCents: s,
+      state: elapsed ? stateOf(A - s) : 'future',
+      valueCents: elapsed ? roundCents(A - s) : null,
+    })
+  }
+
+  return {
+    monthKey: mk,
+    daysInMonth: D,
+    daysCounted: N,
+    firstWeekday: firstWeekday(mk),
+    earnedCents: earned,
+    spentCents: spent,
+    allowance: A,
+    header: {
+      earnedPerDay: roundCents(A),
+      spentPerDay: roundCents(spentPerDayRaw),
+      netPerDay: roundCents(netRaw),
+      netState: stateOf(netRaw),
+    },
+    days,
+  }
+}
+
+/** Day detail panel (F5): that day's rows plus "Allowance $X · Spent $Y · <value>". */
+export function dayDetail(txs: readonly Transaction[], date: IsoDate, view: MonthView): DayDetail {
+  if (monthKeyOf(date) !== view.monthKey) throw new Error(`${date} is not in ${view.monthKey}`)
+  const cell = view.days[Number(date.slice(8, 10)) - 1]
+  const items = txs
+    .filter((t) => t.date === date)
+    .slice()
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+  return {
+    date,
+    items,
+    allowanceCents: roundCents(view.allowance),
+    spentCents: cell.spentCents,
+    valueCents: cell.valueCents,
+    state: cell.state,
+  }
+}

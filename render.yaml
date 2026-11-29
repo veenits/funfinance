@@ -1,6 +1,7 @@
 # Render blueprint — funfinance
 # Workspace: funfinance   (never paisa-pocket)
-# Type: Web Service — the AI coach API must stay server-side so the LLM key never reaches the browser.
+# Type: Web Service (zero-dependency Node server in server/server.mjs serves dist/ and /health).
+# NODE_ENV is deliberately NOT set: npm would skip devDependencies and the Vite build would fail.
 #
 # Node pin: 26.7.0 is the version the build actually runs under on this machine —
 # ~/.local/bin/node precedes /opt/homebrew/bin/node on PATH (Homebrew also has 26.8.1
@@ -25,12 +26,3 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "26.7.0"
-      - key: NODE_ENV
-        value: production
-      # Provider details belong to the user's own account — prompted at Blueprint creation, never in the repo.
-      - key: LLM_BASE_URL
-        sync: false
-      - key: LLM_API_KEY
-        sync: false
-      - key: LLM_MODEL
-        sync: false

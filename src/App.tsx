@@ -1,0 +1,82 @@
+import { useEffect, useMemo, useState } from 'react'
+import { addMonths, computeMonth, dayDetail, monthKeyOf } from './domain'
+import type { TransactionInput } from './domain'
+import { copy } from './copy'
+import { CalendarGrid } from './components/CalendarGrid'
+import { DayDetail } from './components/DayDetail'
+import { MonthNav } from './components/MonthNav'
+import { PerDayHeader } from './components/PerDayHeader'
+import { TransactionForm } from './components/TransactionForm'
+import { addTransaction, deleteTransaction, updateTransaction } from './lib/repo'
+import { useMonthTransactions } from './lib/useMonthTransactions'
+import { useToday } from './lib/useToday'
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export default function App() {
+  const today = useToday()
+  const [month, setMonth] = useState(() => monthKeyOf(today))
+  const [selected, setSelected] = useState<string | null>(null)
+  const txs = useMonthTransactions(month)
+
+  // F4: any write re-runs the live query, which re-runs this memo. No reload step.
+  const view = useMemo(() => computeMonth(txs ?? [], month, today), [txs, month, today])
+  const detail = useMemo(
+    () => (selected && selected.startsWith(month) ? dayDetail(txs ?? [], selected, view) : null),
+    [txs, selected, month, view],
+  )
+
+  // A day that stops being elapsed (clock moved back) can't stay selected.
+  useEffect(() => {
+    if (selected && detail?.state === 'future') setSelected(null)
+  }, [selected, detail])
+
+  const [y, m] = month.split('-').map(Number)
+  const go = (n: number) => {
+    setMonth((mk) => addMonths(mk, n))
+    setSelected(null)
+  }
+  const add = (input: TransactionInput) => addTransaction(input, today)
+
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-stone-200 bg-white/70 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight text-stone-900">{copy.appName}</h1>
+            <p className="max-w-md text-sm text-stone-600">{copy.tagline}</p>
+          </div>
+          <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">{copy.privacy}</span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-2xl space-y-4 px-4 py-5 pb-16">
+        {txs === undefined ? (
+          <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
+        ) : (
+          <>
+            <PerDayHeader view={view} />
+            <MonthNav label={`${MONTHS[m - 1]} ${y}`} onPrevious={() => go(-1)} onNext={() => go(1)} />
+            <CalendarGrid view={view} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
+            {detail && (
+              <DayDetail
+                key={detail.date}
+                detail={detail}
+                today={today}
+                onClose={() => setSelected(null)}
+                onUpdate={(id, input) => updateTransaction(id, input, today)}
+                onDelete={deleteTransaction}
+              />
+            )}
+            <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
+              <h2 id="add-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.addTitle}</h2>
+              <TransactionForm today={today} onSubmit={add} />
+            </section>
+          </>
+        )}
+      </main>
+
+      <footer className="border-t border-stone-200 px-4 py-6 text-center text-xs text-stone-600">{copy.footer}</footer>
+    </div>
+  )
+}

@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest'
+import { computeMonth, dayDetail, formatMoney, formatSigned, stateOf } from '../../src/domain'
+import type { MonthView } from '../../src/domain'
+import { baseFixture, tx } from '../fixtures/base'
+
+const NOV = '2026-11'
+const TODAY = '2026-11-15'
+
+const cell = (v: MonthView, day: number) => {
+  const c = v.days[day - 1]
+  return { state: c.state, text: c.valueCents === null ? null : formatSigned(c.valueCents) }
+}
+const header = (v: MonthView) => ({
+  earned: formatMoney(v.header.earnedPerDay),
+  spent: formatMoney(v.header.spentPerDay),
+  net: formatSigned(v.header.netPerDay),
+  netState: v.header.netState,
+})
+
+describe('F2 — base fixture calendar', () => {
+  const v = computeMonth(baseFixture(), NOV, TODAY)
+  it('has allowance $30.00 over 30 days', () => {
+    expect(v.daysInMonth).toBe(30)
+    expect(v.earnedCents).toBe(90_000)
+    expect(v.spentCents).toBe(10_500)
+    expect(formatMoney(v.allowance)).toBe('$30.00')
+  })
+  it('colours the worked days', () => {
+    expect(cell(v, 3)).toEqual({ state: 'neutral', text: '$0.00' }) // exactly at the allowance
+    expect(cell(v, 4)).toEqual({ state: 'red', text: '−$20.00' })
+    expect(cell(v, 5)).toEqual({ state: 'green', text: '+$10.00' })
+    expect(cell(v, 6)).toEqual({ state: 'green', text: '+$25.00' })
+  })
+  it('shows +$30.00 on elapsed days with no spending and nothing on future days', () => {
+    for (const d of [1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15]) expect(cell(v, d)).toEqual({ state: 'green', text: '+$30.00' })
+    for (let d = 16; d <= 30; d++) expect(cell(v, d)).toEqual({ state: 'future', text: null })
+  })
+  it('uses U+2212 for minus, never a hyphen', () => {
+    expect(cell(v, 4).text?.startsWith('−')).toBe(true)
+    expect(cell(v, 4).text).not.toContain('-')
+  })
+})
+
+describe('F3 — header', () => {
+  it('current month divides spend by days so far (N = 15)', () => {
+    expect(header(computeMonth(baseFixture(), NOV, TODAY))).toEqual({
+      earned: '$30.00', spent: '$7.00', net: '+$23.00', netState: 'green',
+    })
+  })
+  it('past month divides spend by all days (N = 30, viewed 2026-12-01)', () => {
+    const v = computeMonth(baseFixture(), NOV, '2026-12-01')
+    expect(v.daysCounted).toBe(30)
+    expect(header(v)).toEqual({ earned: '$30.00', spent: '$3.50', net: '+$26.50', netState: 'green' })
+  })
+})
+
+describe('F4 — updates', () => {
+  it('adding Shopping $100 on Nov 4', () => {
+    const txs = [...baseFixture(), tx('2026-11-04', 'Shopping', 100)]
+    const v = computeMonth(txs, NOV, TODAY)
+    expect(cell(v, 4)).toEqual({ state: 'red', text: '−$120.00' })
+    expect(header(v)).toMatchObject({ spent: '$13.67', net: '+$16.33', netState: 'green' })
+  })
+  it('then adding Side gig $60 on Nov 10 lifts every day', () => {
+    const txs = [...baseFixture(), tx('2026-11-04', 'Shopping', 100), tx('2026-11-10', 'Side gig', 60)]
+    const v = computeMonth(txs, NOV, TODAY)
+    expect(header(v).earned).toBe('$32.00')
+    expect(cell(v, 3)).toEqual({ state: 'green', text: '+$2.00' })
+    expect(cell(v, 5)).toEqual({ state: 'green', text: '+$12.00' })
+    expect(cell(v, 1)).toEqual({ state: 'green', text: '+$32.00' })
+  })
+})
+
+describe('F5 — day detail', () => {
+  it('Nov 3 lists 2 rows and the allowance line', () => {
+    const txs = baseFixture()
+    const d = dayDetail(txs, '2026-11-03', computeMonth(txs, NOV, TODAY))
+    expect(d.items.map((t) => [t.category, t.amountCents])).toEqual([['pay', 88_000], ['food', 3_000]])
+    expect(`Allowance ${formatMoney(d.allowanceCents)} · Spent ${formatMoney(d.spentCents)} · ${formatSigned(d.valueCents!)}`)
+      .toBe('Allowance $30.00 · Spent $30.00 · $0.00')
+    expect(d.state).toBe('neutral')
+  })
+  it('deleting Pay drops A to $0.67', () => {
+    const txs = baseFixture().filter((t) => t.category !== 'pay')
+    const v = computeMonth(txs, NOV, TODAY)
+    expect(formatMoney(v.allowance)).toBe('$0.67')
+    expect(cell(v, 3)).toEqual({ state: 'red', text: '−$29.33' })
+    expect(cell(v, 1)).toEqual({ state: 'green', text: '+$0.67' })
+  })
+})
+
+describe('F6 — month navigation and empty months', () => {
+  it('October 2026 (past, no data): 31 days, starts Thursday, all $0.00 grey', () => {
+    const v = computeMonth(baseFixture(), '2026-10', TODAY)
+    expect(v.daysInMonth).toBe(31)
+    expect(v.firstWeekday).toBe(4)
+    for (let d = 1; d <= 31; d++) expect(cell(v, d)).toEqual({ state: 'neutral', text: '$0.00' })
+    expect(header(v)).toEqual({ earned: '$0.00', spent: '$0.00', net: '$0.00', netState: 'neutral' })
+  })
+  it('December 2026 (future): every day future, header all $0.00', () => {
+    const v = computeMonth(baseFixture(), '2026-12', TODAY)
+    expect(v.daysCounted).toBe(0)
+    for (let d = 1; d <= 31; d++) expect(cell(v, d)).toEqual({ state: 'future', text: null })
+    expect(header(v)).toEqual({ earned: '$0.00', spent: '$0.00', net: '$0.00', netState: 'neutral' })
+  })
+  it('current month with no spending at all: every elapsed day equals the allowance', () => {
+    const v = computeMonth([tx('2026-11-01', 'Pay', 600)], NOV, TODAY)
+    for (let d = 1; d <= 15; d++) expect(cell(v, d)).toEqual({ state: 'green', text: '+$20.00' })
+    expect(header(v)).toEqual({ earned: '$20.00', spent: '$0.00', net: '+$20.00', netState: 'green' })
+  })
+})
+
+describe('month lengths', () => {
+  const cases: [string, number, string][] = [
+    ['2026-02', 28, '$10.00'], // 280 / 28
+    ['2028-02', 29, '$10.00'], // leap year, 290 / 29
+    ['2026-04', 30, '$10.00'],
+    ['2026-01', 31, '$10.00'],
+  ]
+  for (const [mk, D, expected] of cases) {
+    it(`${mk} has ${D} days and divides income by ${D}`, () => {
+      const v = computeMonth([tx(`${mk}-15`, 'Pay', D * 10)], mk, '2030-01-01')
+      expect(v.daysInMonth).toBe(D)
+      expect(v.days).toHaveLength(D)
+      expect(formatMoney(v.allowance)).toBe(expected)
+      expect(v.daysCounted).toBe(D)
+    })
+  }
+  it('$100 over 31 days rounds the allowance for display only', () => {
+    const v = computeMonth([tx('2026-01-01', 'Pay', 100)], '2026-01', '2026-02-01')
+    expect(formatMoney(v.allowance)).toBe('$3.23')
+    expect(v.allowance).toBeCloseTo(322.58, 2)
+  })
+})
+
+describe('spending above the allowance', () => {
+  it('every day red and Net / day negative when spending outruns income', () => {
+    const txs = [tx('2026-11-01', 'Pay', 300)] // A = $10
+    for (let d = 1; d <= 15; d++) txs.push(tx(`2026-11-${String(d).padStart(2, '0')}`, 'Food', 25))
+    const v = computeMonth(txs, NOV, TODAY)
+    for (let d = 1; d <= 15; d++) expect(cell(v, d)).toEqual({ state: 'red', text: '−$15.00' })
+    expect(header(v)).toEqual({ earned: '$10.00', spent: '$25.00', net: '−$15.00', netState: 'red' })
+  })
+  it('a month with spending and no income is red on spend days and grey elsewhere', () => {
+    const v = computeMonth([tx('2026-11-02', 'Fun', 12.4)], NOV, TODAY)
+    expect(cell(v, 2)).toEqual({ state: 'red', text: '−$12.40' })
+    expect(cell(v, 1)).toEqual({ state: 'neutral', text: '$0.00' })
+  })
+})
+
+describe('edge rules', () => {
+  it('colour follows the rounded cents: +0.37¢ is grey $0.00', () => {
+    expect(stateOf(0.37)).toBe('neutral')
+    expect(stateOf(-0.49)).toBe('neutral')
+    expect(stateOf(0.5)).toBe('green')
+    expect(stateOf(-0.5)).toBe('red')
+  })
+  it('ignores rows from other months', () => {
+    const v = computeMonth([...baseFixture(), tx('2026-10-31', 'Pay', 10_000)], NOV, TODAY)
+    expect(formatMoney(v.allowance)).toBe('$30.00')
+  })
+  it('a row dated after today counts toward totals but its day stays future', () => {
+    const v = computeMonth([...baseFixture(), tx('2026-11-20', 'Food', 15)], NOV, TODAY)
+    expect(v.spentCents).toBe(12_000)
+    expect(cell(v, 20)).toEqual({ state: 'future', text: null })
+  })
+})

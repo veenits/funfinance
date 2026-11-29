@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --paper: #f6f5f1;
+  --ink: #1f2937;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The progress bar is deliberately neutral: one colour, no red, no warning
+   state. The copy next to it carries the comparison, the bar just shows
+   proportion (PM F3). */
+.pp-bar {
+  background: linear-gradient(to right, #5b8d7d 0%, #5b8d7d var(--ratio), #e4e2da var(--ratio), #e4e2da 100%);
+  border-radius: 999px;
+}
+
+.pp-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.pp-scroll::-webkit-scrollbar-thumb {
+  background: #d8d5cb;
+  border-radius: 999px;
+}
