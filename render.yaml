@@ -1,0 +1,25 @@
+# Render blueprint — funfinance
+# Workspace: funfinance   (never paisa-pocket)
+# Type: Web Service — the AI coach API must stay server-side so the LLM key never reaches the browser.
+services:
+  - type: web
+    name: funfinance
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Provider details belong to the user's own account — prompted at Blueprint creation, never in the repo.
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
