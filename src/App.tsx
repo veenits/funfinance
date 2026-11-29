@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+<<<<<<< HEAD
 import { addMonths, computeMonth, dayDetail, monthKeyOf, spendByCategory } from './domain'
+=======
+import { addMonths, computeMonth, computeRemainder, dayDetail, monthKeyOf, spendByCategory } from './domain'
+>>>>>>> item-10-left-this-month
 import type { IsoDate, TransactionInput } from './domain'
 import { copy } from './copy'
 import { CalendarGrid } from './components/CalendarGrid'
 import { DayDetail } from './components/DayDetail'
+import { MonthLeftLine } from './components/MonthLeftLine'
 import { MonthNav } from './components/MonthNav'
 import { PerDayHeader } from './components/PerDayHeader'
 import { QuickAddSheet } from './components/QuickAddSheet'
@@ -59,6 +64,15 @@ export default function App() {
     else fabRef.current?.focus()
   }
 
+  // Item 10: current month with real income only — hidden by item 6's prompt/estimate states and on other months.
+  const remainder = useMemo(
+    () =>
+      month === monthKeyOf(today)
+        ? computeRemainder(view.earnedCents, view.spentCents, view.daysInMonth, Number(today.slice(8, 10)))
+        : null,
+    [view, month, today],
+  )
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-stone-200 bg-white/70 backdrop-blur">
@@ -76,6 +90,7 @@ export default function App() {
           <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
         ) : (
           <>
+<<<<<<< HEAD
             {/* Item 6: with no income this month and none last month, one sentence replaces the header lines. */}
             {view.allowanceSource === 'none' ? (
               <p role="status" data-testid="income-prompt" className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-base font-medium text-stone-800">
@@ -87,6 +102,19 @@ export default function App() {
                 <PerDayHeader view={view} />
               </>
             )}
+=======
+            {view.allowanceSource === 'none' ? (
+              <p role="status" data-testid="income-prompt" className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-base font-medium text-stone-800">
+                {copy.incomePrompt}
+              </p>
+            ) : (
+              <>
+                <TodayLine view={view} />
+                {remainder && <MonthLeftLine remainder={remainder} />}
+                <PerDayHeader view={view} />
+              </>
+            )}
+>>>>>>> item-10-left-this-month
             <MonthNav label={`${MONTHS[m - 1]} ${y}`} onPrevious={() => go(-1)} onNext={() => go(1)} />
             <CalendarGrid view={view} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
             {detail && (
