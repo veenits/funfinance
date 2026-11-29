@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { directionOf, formatMoney, formatSigned, labelOf } from '../domain'
 import type { DayDetail as Detail, IsoDate, Transaction, TransactionInput, ValidationResult } from '../domain'
 import { copy } from '../copy'
-import { ConfirmDialog } from './ConfirmDialog'
 import { TransactionForm } from './TransactionForm'
+import { UndoToast } from './UndoToast'
+import { createUndoBuffer, type UndoBuffer } from '../lib/undoBuffer'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const TEXT = { green: 'text-emerald-800', red: 'text-rose-800', neutral: 'text-stone-700', future: 'text-stone-700' } as const
+
+/** Item 5: the "Deleted · Undo" toast stays up about this long. */
+const UNDO_MS = 5000
 
 function prettyDate(iso: string) {
   const [, m, d] = iso.split('-').map(Number)
@@ -19,20 +23,48 @@ export function DayDetail({
   onClose,
   onUpdate,
   onDelete,
+  onRestore,
 }: {
   detail: Detail
   today: IsoDate
   onClose: () => void
   onUpdate: (id: string, input: TransactionInput) => Promise<ValidationResult>
-  onDelete: (id: string) => Promise<void>
+  onDelete: (id: string) => Promise<Transaction | undefined>
+  onRestore: (row: Transaction) => Promise<void>
 }) {
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState<Transaction | null>(null)
+  const [pendingUndo, setPendingUndo] = useState<Transaction | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
+  // One pending delete at a time; the buffer owns the 5-second window.
+  const undoRef = useRef<UndoBuffer<Transaction> | null>(null)
+  if (undoRef.current === null) {
+    undoRef.current = createUndoBuffer<Transaction>(UNDO_MS, () => setPendingUndo(null))
+  }
+  useEffect(() => {
+    const buffer = undoRef.current
+    return () => buffer?.clear()
+  }, [])
   // Move focus into the detail when a day opens (component is keyed by date).
   useEffect(() => {
     sectionRef.current?.focus()
   }, [])
+
+  async function handleDelete(t: Transaction) {
+    const removed = await onDelete(t.id)
+    if (removed) {
+      undoRef.current?.push(removed)
+      setPendingUndo(removed)
+    }
+    // The row is gone: land on the day detail, not the page body.
+    sectionRef.current?.focus()
+  }
+
+  async function handleUndo() {
+    const row = undoRef.current?.take()
+    setPendingUndo(null)
+    if (row) await onRestore(row)
+    sectionRef.current?.focus()
+  }
 
   return (
     <section ref={sectionRef} tabIndex={-1} aria-label={`${prettyDate(detail.date)} details`} className="focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-700 rounded-2xl border border-stone-200 bg-white p-4">
@@ -79,7 +111,7 @@ export function DayDetail({
                       <button type="button" onClick={() => setEditingId(t.id)} aria-label={`${copy.detail.edit} ${labelOf(t.category)}`} className="rounded-full px-3 py-1 text-sm text-stone-800 hover:bg-stone-100">
                         {copy.detail.edit}
                       </button>
-                      <button type="button" id={`del-${t.id}`} onClick={() => setDeleting(t)} aria-label={`${copy.detail.delete} ${labelOf(t.category)}`} className="rounded-full px-3 py-1 text-sm text-stone-800 hover:bg-stone-100">
+                      <button type="button" onClick={() => void handleDelete(t)} aria-label={`${copy.detail.delete} ${labelOf(t.category)}`} className="rounded-full px-3 py-1 text-sm text-stone-800 hover:bg-stone-100">
                         {copy.detail.delete}
                       </button>
                     </div>
@@ -91,23 +123,7 @@ export function DayDetail({
         </ul>
       )}
 
-      {deleting && (
-        <ConfirmDialog
-          onCancel={() => {
-            const id = deleting.id
-            setDeleting(null)
-            // Back to the Delete button that opened the dialog.
-            requestAnimationFrame(() => document.getElementById(`del-${id}`)?.focus())
-          }}
-          onConfirm={async () => {
-            const id = deleting.id
-            setDeleting(null)
-            await onDelete(id)
-            // The row is gone: land on the day detail, not the page body.
-            sectionRef.current?.focus()
-          }}
-        />
-      )}
+      {pendingUndo && <UndoToast onUndo={() => void handleUndo()} />}
     </section>
   )
 }

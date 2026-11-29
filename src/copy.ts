@@ -37,11 +37,5 @@ export const copy = {
     cancel: 'Cancel',
     saveError: "Couldn't save that on this device. Please try again.",
   },
-  confirm: {
-    title: 'Delete this transaction?',
-    body: 'This takes it out of your calendar.',
-    yes: 'Delete',
-    no: 'Keep it',
-  },
   footer: 'Fun Finance is a planning tool, not a bank. It never connects to your accounts.',
 } as const

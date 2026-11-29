@@ -8,7 +8,7 @@ import { MonthNav } from './components/MonthNav'
 import { PerDayHeader } from './components/PerDayHeader'
 import { TodayLine } from './components/TodayLine'
 import { TransactionForm } from './components/TransactionForm'
-import { addTransaction, deleteTransaction, updateTransaction } from './lib/repo'
+import { addTransaction, deleteTransaction, restoreTransaction, updateTransaction } from './lib/repo'
 import { useMonthTransactions } from './lib/useMonthTransactions'
 import { useToday } from './lib/useToday'
 
@@ -68,6 +68,7 @@ export default function App() {
                 onClose={() => setSelected(null)}
                 onUpdate={(id, input) => updateTransaction(id, input, today)}
                 onDelete={deleteTransaction}
+                onRestore={restoreTransaction}
               />
             )}
             <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
