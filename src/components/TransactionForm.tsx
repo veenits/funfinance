@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CATEGORIES } from '../domain'
 import type { IsoDate, Transaction, TransactionInput, ValidationResult } from '../domain'
 import { copy } from '../copy'
+import { readLastSpendCategory } from '../lib/lastSpendCategory'
 
 type Field = 'amount' | 'category' | 'date'
 
@@ -20,7 +21,7 @@ export function TransactionForm({
   const editing = Boolean(existing)
   const amountRef = useRef<HTMLInputElement>(null)
   const [amount, setAmount] = useState(existing ? (existing.amountCents / 100).toFixed(2) : '')
-  const [category, setCategory] = useState<string>(existing?.category ?? 'food')
+  const [category, setCategory] = useState<string>(existing?.category ?? readLastSpendCategory())
   const [date, setDate] = useState<string>(existing?.date ?? today)
   const dateEdited = useRef(false)
   // Add form: follow the clock (e.g. past midnight) until the user picks a date themselves.

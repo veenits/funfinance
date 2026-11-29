@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { addMonths, computeMonth, dayDetail, monthKeyOf } from './domain'
 import type { TransactionInput } from './domain'
 import { copy } from './copy'
@@ -6,9 +6,11 @@ import { CalendarGrid } from './components/CalendarGrid'
 import { DayDetail } from './components/DayDetail'
 import { MonthNav } from './components/MonthNav'
 import { PerDayHeader } from './components/PerDayHeader'
+import { QuickAddSheet } from './components/QuickAddSheet'
 import { TodayLine } from './components/TodayLine'
 import { TransactionForm } from './components/TransactionForm'
 import { addTransaction, deleteTransaction, updateTransaction } from './lib/repo'
+import { rememberLastSpendCategory } from './lib/lastSpendCategory'
 import { useMonthTransactions } from './lib/useMonthTransactions'
 import { useToday } from './lib/useToday'
 
@@ -37,7 +39,18 @@ export default function App() {
     setMonth((mk) => addMonths(mk, n))
     setSelected(null)
   }
-  const add = (input: TransactionInput) => addTransaction(input, today)
+  const add = async (input: TransactionInput) => {
+    const result = await addTransaction(input, today)
+    // Item 3: the sheet and the main form preselect the last spend category; income never replaces it.
+    if (result.ok) rememberLastSpendCategory(result.value.category)
+    return result
+  }
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const fabRef = useRef<HTMLButtonElement>(null)
+  const closeSheet = () => {
+    setSheetOpen(false)
+    fabRef.current?.focus()
+  }
 
   return (
     <div className="min-h-screen">
@@ -79,6 +92,17 @@ export default function App() {
       </main>
 
       <footer className="border-t border-stone-200 px-4 py-6 text-center text-xs text-stone-600">{copy.footer}</footer>
+
+      <button
+        ref={fabRef}
+        type="button"
+        aria-label={copy.quickAdd.open}
+        onClick={() => setSheetOpen(true)}
+        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-stone-800 text-2xl font-medium text-stone-50 shadow-lg transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+      >
+        +
+      </button>
+      {sheetOpen && <QuickAddSheet today={today} onSubmit={add} onClose={closeSheet} />}
     </div>
   )
 }

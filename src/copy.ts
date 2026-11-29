@@ -43,5 +43,12 @@ export const copy = {
     yes: 'Delete',
     no: 'Keep it',
   },
+  quickAdd: {
+    open: 'Add to today',
+    title: 'Add to today',
+    todayLabel: 'Today',
+    close: 'Close',
+    save: 'Save',
+  },
   footer: 'Fun Finance is a planning tool, not a bank. It never connects to your accounts.',
 } as const
