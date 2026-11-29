@@ -1,0 +1,26 @@
+import { formatMoney } from '../domain'
+import type { CategorySpendRow } from '../domain'
+import { copy } from '../copy'
+
+/** Item 9: under the calendar, where this month's money went by spend category. */
+export function WhereItWent({ rows }: { rows: CategorySpendRow[] }) {
+  return (
+    <section aria-labelledby="where-it-went-title" className="rounded-2xl border border-stone-200 bg-white p-4">
+      <h2 id="where-it-went-title" className="text-base font-semibold text-stone-900">{copy.whereItWent.title}</h2>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-sm text-stone-600">{copy.whereItWent.empty}</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-stone-100">
+          {rows.map((r) => (
+            <li key={r.category} data-testid="where-row" className="flex items-baseline justify-between gap-3 py-1.5">
+              <span className="text-sm text-stone-800">{r.label}</span>
+              <span className="tabular-nums text-sm font-medium text-stone-900">
+                {formatMoney(r.amountCents)} ({r.sharePercent}%)
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
