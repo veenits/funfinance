@@ -1,4 +1,4 @@
-# Pocket Pal
+# Fun Finance
 
 A calendar of your money. The month's income is spread evenly as a daily allowance; each past day is green
 (spent less), red (spent more) or grey (exactly on it). Local-only: no account, no server, no bank link.

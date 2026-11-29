@@ -1,10 +1,10 @@
 /** Every user-facing string lives here so the tone test has one place to check. Red is a colour, never a scolding. */
 export const copy = {
-  appName: 'Pocket Pal',
+  appName: 'Fun Finance',
   tagline: 'Your income, spread across the month. Each day shows how it went against your daily allowance.',
   privacy: 'your data stays on this device',
   loading: 'Opening your calendar…',
-  storageUnavailable: "This browser isn't letting Pocket Pal save on this device. Try a regular (non-private) window.",
+  storageUnavailable: "This browser isn't letting Fun Finance save on this device. Try a regular (non-private) window.",
   header: { earned: 'Earned / day', spent: 'Spent / day', net: 'Net / day' },
   today: {
     left: (amount: string) => `${amount} left today`,
@@ -43,5 +43,5 @@ export const copy = {
     yes: 'Delete',
     no: 'Keep it',
   },
-  footer: 'Pocket Pal is a planning tool, not a bank. It never connects to your accounts.',
+  footer: 'Fun Finance is a planning tool, not a bank. It never connects to your accounts.',
 } as const
