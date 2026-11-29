@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-<<<<<<< HEAD
-import { addMonths, computeMonth, dayDetail, monthKeyOf, spendByCategory } from './domain'
-=======
 import { addMonths, computeMonth, computeRemainder, dayDetail, monthKeyOf, spendByCategory } from './domain'
->>>>>>> item-10-left-this-month
 import type { IsoDate, TransactionInput } from './domain'
 import { copy } from './copy'
 import { CalendarGrid } from './components/CalendarGrid'
@@ -90,19 +86,6 @@ export default function App() {
           <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
         ) : (
           <>
-<<<<<<< HEAD
-            {/* Item 6: with no income this month and none last month, one sentence replaces the header lines. */}
-            {view.allowanceSource === 'none' ? (
-              <p role="status" data-testid="income-prompt" className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-base font-medium text-stone-800">
-                {copy.incomePrompt}
-              </p>
-            ) : (
-              <>
-                <TodayLine view={view} />
-                <PerDayHeader view={view} />
-              </>
-            )}
-=======
             {view.allowanceSource === 'none' ? (
               <p role="status" data-testid="income-prompt" className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-base font-medium text-stone-800">
                 {copy.incomePrompt}
@@ -114,7 +97,6 @@ export default function App() {
                 <PerDayHeader view={view} />
               </>
             )}
->>>>>>> item-10-left-this-month
             <MonthNav label={`${MONTHS[m - 1]} ${y}`} onPrevious={() => go(-1)} onNext={() => go(1)} />
             <CalendarGrid view={view} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
             {detail && (
