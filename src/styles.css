@@ -45,3 +45,12 @@ body {
   background: #d8d5cb;
   border-radius: 999px;
 }
+
+/* Keep the mobile quick-add sheet usable above the software keyboard. */
+.pp-sheet {
+  max-height: calc(100vh - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
