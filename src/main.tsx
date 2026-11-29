@@ -11,3 +11,8 @@ createRoot(container).render(
     <App />
   </StrictMode>,
 )
+
+// Item 8: cache the app shell for offline use — production builds only, so dev never gets stale files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+}
