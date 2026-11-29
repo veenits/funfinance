@@ -34,14 +34,21 @@ export function QuickAddSheet({
   const [error, setError] = useState<{ field: 'amount' | 'category' | 'date' | 'save'; message: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
+  // Focus the amount once, when the sheet mounts. Reading onClose through a ref keeps the
+  // effect from re-running when the parent re-renders (a new close handler each time), which
+  // used to steal keyboard focus back into the sheet after a save and then drop it to <body>.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
   useEffect(() => {
     amountRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
