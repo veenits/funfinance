@@ -7,6 +7,7 @@ export const copy = {
   storageUnavailable: "This browser isn't letting Fun Finance save on this device. Try a regular (non-private) window.",
   header: { earned: 'Earned / day', spent: 'Spent / day', net: 'Net / day', estimate: 'estimate' },
   incomePrompt: 'Add your income to see your daily allowance.',
+  todayMarker: 'Today',
   today: {
     left: (amount: string) => `${amount} left today`,
     past: (amount: string) => `${amount} past today's share`,
@@ -16,7 +17,7 @@ export const copy = {
     left: (amount: string, perDay: string) => `${amount} left this month · ${perDay} a day for the rest of the month`,
     past: (amount: string) => `${amount} past this month's income`,
   },
-  nav: { previous: 'Previous month', next: 'Next month' },
+  nav: { previous: 'Previous month', next: 'Next month', today: 'Go to today' },
   calendarLabel: 'Month calendar',
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   legend: { green: 'Under your allowance', red: 'Over your allowance', neutral: 'Right on it' },

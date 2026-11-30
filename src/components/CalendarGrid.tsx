@@ -14,11 +14,13 @@ const STYLE: Record<DayState, string> = {
 
 function DayButton({
   cell,
+  today,
   selected,
   compact,
   onSelect,
 }: {
   cell: DayCell
+  today: string
   selected: boolean
   compact: boolean
   onSelect: (date: string) => void
@@ -26,9 +28,12 @@ function DayButton({
   const [y, m] = cell.date.split('-').map(Number)
   const dayName = `${MONTHS[m - 1]} ${cell.day}`
   const future = cell.state === 'future'
+  const isToday = cell.date === today
   const label = future
     ? `${dayName}, ${copy.futureDay}`
-    : `${dayName}, ${spokenSigned(cell.valueCents ?? 0)}`
+    : isToday
+      ? `${dayName}, today, ${spokenSigned(cell.valueCents ?? 0)}`
+      : `${dayName}, ${spokenSigned(cell.valueCents ?? 0)}`
   void y
   return (
     <button
@@ -36,11 +41,12 @@ function DayButton({
       disabled={future}
       aria-label={label}
       aria-pressed={future ? undefined : selected}
+      aria-current={isToday ? 'date' : undefined}
       data-date={cell.date}
       data-state={cell.state}
       onClick={() => onSelect(cell.date)}
       className={`flex aspect-square min-h-12 flex-col items-center justify-between rounded-lg border p-1 text-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-16 sm:rounded-xl sm:p-1.5 sm:text-sm ${STYLE[cell.state]} ${
-        selected ? 'ring-2 ring-stone-800 ring-offset-1' : ''
+        selected ? 'ring-2 ring-stone-800 ring-offset-1' : isToday ? 'ring-2 ring-teal-700 ring-offset-1' : ''
       } ${future ? 'cursor-default' : 'cursor-pointer'}`}
     >
       <span className="font-semibold">{cell.day}</span>
@@ -53,10 +59,12 @@ function DayButton({
 
 export function CalendarGrid({
   view,
+  today,
   selected,
   onSelect,
 }: {
   view: MonthView
+  today: string
   selected: string | null
   onSelect: (date: string) => void
 }) {
@@ -76,6 +84,7 @@ export function CalendarGrid({
           <DayButton
             key={cell.date}
             cell={cell}
+            today={today}
             selected={selected === cell.date}
             compact={compact}
             onSelect={onSelect}

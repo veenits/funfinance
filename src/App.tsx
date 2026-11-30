@@ -45,6 +45,10 @@ export default function App() {
     setMonth((mk) => addMonths(mk, n))
     setSelected(null)
   }
+  const goToday = () => {
+    setMonth(monthKeyOf(today))
+    setSelected(null)
+  }
   const add = async (input: TransactionInput) => {
     const result = await addTransaction(input, today)
     // Item 3: the sheet and the main form preselect the last spend category; income never replaces it.
@@ -97,8 +101,14 @@ export default function App() {
                 <PerDayHeader view={view} />
               </>
             )}
-            <MonthNav label={`${MONTHS[m - 1]} ${y}`} onPrevious={() => go(-1)} onNext={() => go(1)} />
-            <CalendarGrid view={view} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
+            <MonthNav
+              label={`${MONTHS[m - 1]} ${y}`}
+              isCurrentMonth={month === monthKeyOf(today)}
+              onPrevious={() => go(-1)}
+              onNext={() => go(1)}
+              onToday={goToday}
+            />
+            <CalendarGrid view={view} today={today} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
             {detail && (
               <DayDetail
                 key={detail.date}
