@@ -49,6 +49,11 @@ export default function App() {
     setMonth(monthKeyOf(today))
     setSelected(null)
   }
+  // Item 20: closing the day panel returns focus to that day's button, not wherever the panel's Close button was.
+  const closeDetail = (date: string) => {
+    setSelected(null)
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-date="${date}"]`)?.focus())
+  }
   const add = async (input: TransactionInput) => {
     const result = await addTransaction(input, today)
     // Item 3: the sheet and the main form preselect the last spend category; income never replaces it.
@@ -85,7 +90,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-5 pb-16">
+      <main className="mx-auto max-w-2xl space-y-4 px-4 py-5 pb-16 lg:max-w-[63rem]">
         {txs === undefined ? (
           <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
         ) : (
@@ -108,24 +113,38 @@ export default function App() {
               onNext={() => go(1)}
               onToday={goToday}
             />
-            <CalendarGrid view={view} today={today} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
-            {detail && (
-              <DayDetail
-                key={detail.date}
-                detail={detail}
-                today={today}
-                onClose={() => setSelected(null)}
-                onUpdate={(id, input) => updateTransaction(id, input, today)}
-                onDelete={deleteTransaction}
-                onAddOnThisDay={() => setSheet({ date: detail.date })}
-                onRestore={restoreTransaction}
-              />
-            )}
-            <WhereItWent rows={whereRows} />
-            <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
-              <h2 id="add-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.addTitle}</h2>
-              <TransactionForm today={today} onSubmit={add} />
-            </section>
+            <div className="grid gap-4 lg:grid-cols-[42rem_20rem] lg:items-start">
+              <div className="lg:col-start-1 lg:row-start-1">
+                <CalendarGrid view={view} today={today} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
+              </div>
+              <div className="lg:col-start-2 lg:row-start-1 lg:row-span-3">
+                {detail ? (
+                  <DayDetail
+                    key={detail.date}
+                    detail={detail}
+                    today={today}
+                    onClose={() => closeDetail(detail.date)}
+                    onUpdate={(id, input) => updateTransaction(id, input, today)}
+                    onDelete={deleteTransaction}
+                    onAddOnThisDay={() => setSheet({ date: detail.date })}
+                    onRestore={restoreTransaction}
+                  />
+                ) : (
+                  <p data-testid="select-day-prompt" className="hidden text-sm text-stone-600 lg:block">
+                    {copy.detail.selectPrompt}
+                  </p>
+                )}
+              </div>
+              <div className="lg:col-start-1 lg:row-start-2">
+                <WhereItWent rows={whereRows} />
+              </div>
+              <div className="lg:col-start-1 lg:row-start-3">
+                <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
+                  <h2 id="add-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.addTitle}</h2>
+                  <TransactionForm today={today} onSubmit={add} />
+                </section>
+              </div>
+            </div>
           </>
         )}
       </main>

@@ -27,6 +27,7 @@ export const copy = {
     empty: 'No spending yet this month',
   },
   detail: {
+    selectPrompt: 'Select a day.',
     empty: 'Nothing logged on this day.',
     close: 'Close',
     edit: 'Edit',
