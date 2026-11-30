@@ -113,7 +113,7 @@ export default function App() {
               onNext={() => go(1)}
               onToday={goToday}
             />
-            <div className="grid gap-4 lg:grid-cols-[42rem_20rem] lg:items-start">
+            <div className="grid gap-4 lg:grid-cols-[42rem_18rem] lg:items-start">
               <div className="lg:col-start-1 lg:row-start-1">
                 <CalendarGrid view={view} today={today} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
               </div>
