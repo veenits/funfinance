@@ -243,7 +243,7 @@ export async function handleApi(req, res, pathname) {
     const user = await currentUser(req);
     if (!user) return json(res, 401, { error: 'session' });
     await slideSession(user.tokenHash);
-    return json(res, 200, { email: user.email });
+    return json(res, 200, { id: user.userId, email: user.email });
   }
 
   if (pathname === '/api/transactions' && req.method === 'POST') {

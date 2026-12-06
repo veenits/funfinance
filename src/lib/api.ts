@@ -43,7 +43,7 @@ export async function logout(): Promise<void> {
 }
 
 /** `{ email }` if signed in, or `null` on a 401 — any other failure (network) throws. */
-export async function me(): Promise<{ email: string } | null> {
+export async function me(): Promise<{ id: string; email: string } | null> {
   const res = await fetch('/api/me', { credentials: 'include' })
   if (res.status === 401) return null
   if (!res.ok) throw new ApiError(res.status)
