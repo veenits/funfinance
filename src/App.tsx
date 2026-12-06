@@ -4,6 +4,7 @@ import type { IsoDate, TransactionInput } from './domain'
 import { copy } from './copy'
 import { CalendarGrid } from './components/CalendarGrid'
 import { DayDetail } from './components/DayDetail'
+import { IncomeCard } from './components/IncomeCard'
 import { MonthLeftLine } from './components/MonthLeftLine'
 import { MonthNav } from './components/MonthNav'
 import { PerDayHeader } from './components/PerDayHeader'
@@ -60,6 +61,8 @@ export default function App() {
     if (result.ok) rememberLastSpendCategory(result.value.category)
     return result
   }
+  // Item 12: bumped by the income card's "Add income" button to focus Advanced entry with Pay preselected.
+  const [incomeFocusRequest, setIncomeFocusRequest] = useState(0)
   const [sheet, setSheet] = useState<{ date?: IsoDate } | null>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
   const closeSheet = () => {
@@ -96,9 +99,7 @@ export default function App() {
         ) : (
           <>
             {view.allowanceSource === 'none' ? (
-              <p role="status" data-testid="income-prompt" className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-base font-medium text-stone-800">
-                {copy.incomePrompt}
-              </p>
+              <IncomeCard onAddIncome={() => setIncomeFocusRequest((n) => n + 1)} />
             ) : (
               <>
                 <TodayLine view={view} />
@@ -141,7 +142,12 @@ export default function App() {
               <div className="lg:col-start-1 lg:row-start-3">
                 <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
                   <h2 id="add-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.addTitle}</h2>
-                  <TransactionForm today={today} onSubmit={add} />
+                  <TransactionForm
+                    today={today}
+                    onSubmit={add}
+                    presetRequest={incomeFocusRequest || undefined}
+                    presetCategory="pay"
+                  />
                 </section>
               </div>
             </div>

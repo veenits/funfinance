@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CATEGORIES } from '../domain'
-import type { IsoDate, Transaction, TransactionInput, ValidationResult } from '../domain'
+import type { Category, IsoDate, Transaction, TransactionInput, ValidationResult } from '../domain'
 import { copy } from '../copy'
 import { readLastSpendCategory } from '../lib/lastSpendCategory'
 
@@ -12,11 +12,16 @@ export function TransactionForm({
   existing,
   onSubmit,
   onCancel,
+  presetRequest,
+  presetCategory,
 }: {
   today: IsoDate
   existing?: Transaction
   onSubmit: (input: TransactionInput) => Promise<ValidationResult>
   onCancel?: () => void
+  /** Item 12: bump this (e.g. a counter) to re-focus the amount field and preselect `presetCategory`. */
+  presetRequest?: number
+  presetCategory?: Category
 }) {
   const editing = Boolean(existing)
   const amountRef = useRef<HTMLInputElement>(null)
@@ -28,6 +33,12 @@ export function TransactionForm({
   useEffect(() => {
     if (!editing && !dateEdited.current) setDate(today)
   }, [today, editing])
+  // Item 12: the "Add income" card asks this form to focus on Amount with Pay preselected.
+  useEffect(() => {
+    if (presetRequest === undefined || presetCategory === undefined) return
+    setCategory(presetCategory)
+    amountRef.current?.focus()
+  }, [presetRequest])
   const [error, setError] = useState<{ field: Field | 'save'; message: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const idp = editing ? 'edit' : 'add'

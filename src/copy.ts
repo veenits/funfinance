@@ -7,6 +7,8 @@ export const copy = {
   storageUnavailable: "This browser isn't letting Fun Finance save on this device. Try a regular (non-private) window.",
   header: { earned: 'Earned / day', spent: 'Spent / day', net: 'Net / day', estimate: 'estimate' },
   incomePrompt: 'Add your income to see your daily allowance.',
+  incomePromptDetail: 'Your daily allowance appears here after you add income.',
+  addIncome: 'Add income',
   todayMarker: 'Today',
   today: {
     left: (amount: string) => `${amount} left today`,
