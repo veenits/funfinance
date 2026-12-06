@@ -98,7 +98,11 @@ export async function checkSession(): Promise<void> {
     const user = await me()
     if (!user) return setState({ status: 'signedOut' })
     await signedIn(user)
-  } catch { /* Keep the previous state on network or 5xx errors. Only me()'s 401 returns null. */ }
+  } catch {
+    // The first check has no session to keep, so Sign in stays available.
+    // A later connection problem leaves the session the device already has.
+    if (state.status === 'checking') setState({ status: 'signedOut' })
+  }
 }
 
 export async function requestCode(email: string): Promise<boolean> {
@@ -138,9 +142,12 @@ export async function chooseBring(): Promise<boolean> {
   } catch {
     return false
   }
-  // The choice is committed only after the post-write pull succeeds. If the pull
-  // fails, keep the sheet open so the user can retry without recording a partial choice.
-  await mergeServerRows(await pullTransactions())
+  // Record the choice only after the follow-up pull finishes. Otherwise the sheet stays open.
+  try {
+    await mergeServerRows(await pullTransactions())
+  } catch {
+    return false
+  }
   await db.meta.put({ accountId, choice: 'bring', heldIds: [], at: new Date().toISOString() })
   setState({ status: 'signedIn', email, accountId, choiceNeeded: false })
   await flushOutbox(accountId)

@@ -2,27 +2,23 @@
 
 ## Verdict
 
-**FAIL.** The client gates pass, but the v2-to-v3 IndexedDB migration deletes existing transactions. Server-backed criteria remain untested because this worktree has no Postgres/Resend credentials.
+**FAIL for release readiness.** The fixed client/server code passes every check available locally, but the new migration test does not catch the old destructive implementation. Live Postgres/Resend and real cross-device checks remain untested.
 
-## Checks run
+## Verified
 
-- `npm test`: **PASS**, 12 files / 114 tests.
-- `npm run typecheck`: **PASS**.
-- `npm run build`: **PASS**.
-- `npm run check:tone`: **PASS**.
-- Local smoke: **PASS** for signed-out add/reload, exact invalid-email copy, Settings, default Match this device, and the 20-code currency list. The local `/api/me` request correctly has no working backend and reports 500 through Vite.
-- Diff scope: **PASS** for no `public/sw.js` or manifest change, and no visible implementation of items 13–18. `git diff --check` passes. The worktree was dirty while Builder-Web was editing it, so final committed diff still needs recheck.
+- Clean HEAD `0893c76`; no uncommitted changes. `git diff --check` passes.
+- `npm test`: **PASS**, 13 files / 116 tests. Typecheck, build, and tone gate: **PASS**.
+- Current migration code: a seeded v1 database upgraded through v3 retains `seeded-row` and adds `meta`/`outbox`.
+- Old implementation proof: the same v1→v3 harness returns `oldV1ToV3Row: null` because v2 called `transactions.clear()`.
+- The committed migration test itself is insufficient: it seeds a database already at v2, so the old v2 upgrade hook is bypassed and that test passes against old code. Change it to seed v1 and upgrade through v3 (or add both v1→v3 and v2→v3 cases).
+- Browser smoke: signed-out $5 spend renders grey `−$5.00`, survives reload, and generated no fetch calls to `/api/transactions`. Settings persisted Dark and INR across reload; currency list is exactly the 20 required codes and default Match this device was observed.
+- In-memory API check: unauthenticated transaction POST returns 401; request/verify returns 200; `/api/me` survives the session cookie; logout returns 204 with `Max-Age=0`; subsequent `/api/me` returns 401.
+- Regression tests for items 6, 11, 12, and 21 are included in the 116-test pass. Committed diff has no service-worker/manifest change and no implementation matching items 13–18.
 
-## Failures
+## Still unverified
 
-1. **A9 / migration data preservation: FAIL.** Reproduced with a real v2 `pocketpal` database containing `migration-seed`; after loading the v3 app, `transactions` contained 0 rows. Root cause is `src/lib/db.ts` v2 upgrade calling `tx.table('transactions').clear()`. Smallest fix: remove that clear operation or migrate v2 rows in place, then add a regression test that seeds v2 rows and asserts they survive v3.
+Real Resend delivery, Postgres persistence, cookie behavior on the deployed HTTPS service, real reload/private-browser sessions, Bring/Start-empty server-side choice and retry atomicity, cross-device sync, signed-out isolation against a second device, equal-timestamp merge, and device-to-device theme/currency isolation need the live service or configured local Postgres/Resend.
 
-2. **B/S6 Bring and Start empty: NOT PASSABLE yet.** No credentialed server or second browser/account was available, so I could not verify server-side choice recording, held IDs, batch atomicity/retry, or cross-device visibility. These are untested, not inferred passes.
+## Required fix
 
-3. **B/S1–S5 and S7–S8: NOT PASSABLE yet.** Real Resend delivery, code expiry/reuse, cookie attributes and reload session, Postgres rows, signed-out no-upload behavior, logout preservation, equal-timestamp merge, and device-only theme/currency isolation require the deployed service or a configured local Postgres/Resend substitute.
-
-4. **C regressions: partial only.** The local UI showed the current-day spend update and future-day values, but I did not complete the named item 6, item 11, item 12, and item 21 acceptance flows on a clean post-migration database. Re-run all four after the migration fix.
-
-## Builder-Web fix request
-
-Remove the v2 transaction clear, add a v2→v3 seeded-row regression test, then provide a clean committed worktree for the full credentialed A/B/C pass. Do not merge, push, or deploy from this QA run.
+Builder-Web must strengthen `tests/lib/db-migration.test.ts` so it fails against the old code, then rerun the complete QA pass after the live database/email service is available. No merge, push, or deploy was performed.
