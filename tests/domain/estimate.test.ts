@@ -23,14 +23,14 @@ describe('item 6 — rule 3: no income this month or last month', () => {
     expect(v.today).toBeNull()
     expect(v.header.earnedPerDay).toBe(0)
   })
-  it('keeps elapsed days neutral grey at $0.00 and future days with no amount', () => {
+  it('keeps elapsed days neutral grey at $0.00 and future days at $0.00', () => {
     for (const d of [1, 8, 15]) {
       expect(v.days[d - 1].state).toBe('neutral')
       expect(v.days[d - 1].valueCents).toBe(0)
     }
     for (const d of [16, 30]) {
       expect(v.days[d - 1].state).toBe('future')
-      expect(v.days[d - 1].valueCents).toBeNull()
+      expect(v.days[d - 1].valueCents).toBe(0)
     }
   })
   it('shows a spend day as a grey signed amount, never red', () => {

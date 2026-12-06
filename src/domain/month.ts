@@ -17,9 +17,10 @@ export function stateOf(unroundedCents: number): Exclude<DayState, 'future'> {
 /**
  * Build everything the calendar and header need for one month.
  * - A = month earned / D (all days in month). Income only feeds A, never its own day.
- * - Elapsed day (day ≤ N): value = A − that day's spend. Later days are 'future' with no value.
+ * - Every day: value = A − that day's spend. A day after N stays 'future' (it does not open)
+ *   and still carries the rounded value. With no spend, that is the same figure as Earned / day.
  * - Spent / day = month spent / N (0 when N = 0). Net / day = A − Spent / day.
- * - Future month (N = 0): every header value is 0.
+ * - Future month (N = 0): every header value is 0, so each day value is −spend (usually $0.00).
  * - Transactions outside `mk` are ignored. A row dated after today still counts toward totals,
  *   but its day stays 'future'.
  *
@@ -86,7 +87,7 @@ export function computeMonth(
       day,
       spentCents: s,
       state: elapsed ? (allowanceSource === 'none' ? 'neutral' : stateOf(value)) : 'future',
-      valueCents: elapsed ? roundCents(value) : null,
+      valueCents: roundCents(value),
     })
   }
 

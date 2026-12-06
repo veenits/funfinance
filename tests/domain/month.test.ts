@@ -31,9 +31,9 @@ describe('F2 — base fixture calendar', () => {
     expect(cell(v, 5)).toEqual({ state: 'green', text: '+$10.00' })
     expect(cell(v, 6)).toEqual({ state: 'green', text: '+$25.00' })
   })
-  it('shows +$30.00 on elapsed days with no spending and nothing on future days', () => {
+  it('shows +$30.00 on elapsed days with no spending and the same allowance on future days', () => {
     for (const d of [1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15]) expect(cell(v, d)).toEqual({ state: 'green', text: '+$30.00' })
-    for (let d = 16; d <= 30; d++) expect(cell(v, d)).toEqual({ state: 'future', text: null })
+    for (let d = 16; d <= 30; d++) expect(cell(v, d)).toEqual({ state: 'future', text: '+$30.00' })
   })
   it('uses U+2212 for minus, never a hyphen', () => {
     expect(cell(v, 4).text?.startsWith('−')).toBe(true)
@@ -100,7 +100,7 @@ describe('F6 — month navigation and empty months', () => {
   it('December 2026 (future): every day future, header all $0.00', () => {
     const v = computeMonth(baseFixture(), '2026-12', TODAY)
     expect(v.daysCounted).toBe(0)
-    for (let d = 1; d <= 31; d++) expect(cell(v, d)).toEqual({ state: 'future', text: null })
+    for (let d = 1; d <= 31; d++) expect(cell(v, d)).toEqual({ state: 'future', text: '$0.00' })
     expect(header(v)).toEqual({ earned: '$0.00', spent: '$0.00', net: '$0.00', netState: 'neutral' })
   })
   it('current month with no spending at all: every elapsed day equals the allowance', () => {
@@ -197,6 +197,40 @@ describe('edge rules', () => {
   it('a row dated after today counts toward totals but its day stays future', () => {
     const v = computeMonth([...baseFixture(), tx('2026-11-20', 'Food', 15)], NOV, TODAY)
     expect(v.spentCents).toBe(12_000)
-    expect(cell(v, 20)).toEqual({ state: 'future', text: null })
+    expect(cell(v, 20)).toEqual({ state: 'future', text: '+$15.00' })
+  })
+})
+
+describe('item 21 — upcoming days show the whole-month allowance', () => {
+  const DEC = '2026-12'
+  const DEC_TODAY = '2026-12-06'
+
+  it('December, $400,000 income, no spend: every day is +$12,903.23, not the rest-of-month rate', () => {
+    const v = computeMonth([tx('2026-12-01', 'Pay', 400_000)], DEC, DEC_TODAY)
+    expect(v.header.earnedPerDay).toBe(1_290_323)
+    expect(formatMoney(v.header.earnedPerDay)).toBe('$12,903.23')
+    // $400,000 / 26 days left would be $15,384.62. Cells do not use that rate.
+    expect(v.header.earnedPerDay).not.toBe(1_538_462)
+    for (let d = 1; d <= 31; d++) {
+      expect(v.days[d - 1].valueCents).toBe(1_290_323)
+      expect(cell(v, d)).toEqual({ state: d <= 6 ? 'green' : 'future', text: '+$12,903.23' })
+    }
+  })
+
+  it('a future day that already has a spend shows allowance minus that spend and stays future', () => {
+    const v = computeMonth(
+      [tx('2026-12-01', 'Pay', 400_000), tx('2026-12-20', 'Food', 100)],
+      DEC,
+      DEC_TODAY,
+    )
+    expect(cell(v, 20)).toEqual({ state: 'future', text: '+$12,803.23' })
+    expect(cell(v, 6)).toEqual({ state: 'green', text: '+$12,903.23' })
+  })
+
+  it('a future day with no allowance shows $0.00', () => {
+    const v = computeMonth([], DEC, DEC_TODAY)
+    expect(v.allowanceSource).toBe('none')
+    expect(cell(v, 7)).toEqual({ state: 'future', text: '$0.00' })
+    expect(cell(v, 6)).toEqual({ state: 'neutral', text: '$0.00' })
   })
 })

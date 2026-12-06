@@ -5,11 +5,24 @@ import { useCompact } from '../lib/useCompact'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-const STYLE: Record<DayState, string> = {
+const STYLE: Record<Exclude<DayState, 'future'>, string> = {
   green: 'border-emerald-300 bg-emerald-100 text-emerald-950 hover:bg-emerald-200',
   red: 'border-rose-300 bg-rose-100 text-rose-950 hover:bg-rose-200',
   neutral: 'border-stone-300 bg-stone-100 text-stone-800 hover:bg-stone-200',
-  future: 'border-dashed border-stone-200 bg-stone-50 text-stone-600',
+}
+
+/** Upcoming days keep the dashed stone frame. The amount carries the colour. */
+const FUTURE_FRAME = 'border-dashed border-stone-200 bg-stone-50 text-stone-600'
+
+function futureAmountClass(cents: number): string {
+  if (cents > 0) return 'text-emerald-800'
+  if (cents < 0) return 'text-rose-800'
+  return 'text-stone-700'
+}
+
+function frameFor(state: DayState): string {
+  if (state === 'future') return FUTURE_FRAME
+  return STYLE[state]
 }
 
 function DayButton({
@@ -29,11 +42,13 @@ function DayButton({
   const dayName = `${MONTHS[m - 1]} ${cell.day}`
   const future = cell.state === 'future'
   const isToday = cell.date === today
+  const cents = cell.valueCents ?? 0
+  const spoken = spokenSigned(cents)
   const label = future
-    ? `${dayName}, ${copy.futureDay}`
+    ? `${dayName}, ${copy.futureDay}, ${spoken}`
     : isToday
-      ? `${dayName}, today, ${spokenSigned(cell.valueCents ?? 0)}`
-      : `${dayName}, ${spokenSigned(cell.valueCents ?? 0)}`
+      ? `${dayName}, today, ${spoken}`
+      : `${dayName}, ${spoken}`
   void y
   return (
     <button
@@ -45,13 +60,13 @@ function DayButton({
       data-date={cell.date}
       data-state={cell.state}
       onClick={() => onSelect(cell.date)}
-      className={`flex aspect-square min-h-12 flex-col items-center justify-between rounded-lg border p-1 text-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-16 sm:rounded-xl sm:p-1.5 sm:text-sm ${STYLE[cell.state]} ${
+      className={`flex aspect-square min-h-12 flex-col items-center justify-between rounded-lg border p-1 text-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:min-h-16 sm:rounded-xl sm:p-1.5 sm:text-sm ${frameFor(cell.state)} ${
         selected ? 'ring-2 ring-stone-800 ring-offset-1' : isToday ? 'ring-2 ring-teal-700 ring-offset-1' : ''
-      } ${future ? 'cursor-default' : 'cursor-pointer'}`}
+      } ${future ? 'cursor-default disabled:opacity-100' : 'cursor-pointer'}`}
     >
       <span className="font-semibold">{cell.day}</span>
-      <span className="whitespace-nowrap font-medium tabular-nums" data-testid="day-value">
-        {future ? '' : formatSigned(cell.valueCents ?? 0, { compact })}
+      <span className={`whitespace-nowrap font-medium tabular-nums ${future ? futureAmountClass(cents) : ''}`} data-testid="day-value">
+        {formatSigned(cents, { compact })}
       </span>
     </button>
   )
@@ -95,6 +110,7 @@ export function CalendarGrid({
         <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-emerald-300 bg-emerald-100" />+ {copy.legend.green}</li>
         <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-rose-300 bg-rose-100" />− {copy.legend.red}</li>
         <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-stone-300 bg-stone-100" />$0.00 {copy.legend.neutral}</li>
+        <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-dashed border-stone-200 bg-stone-50" />{copy.legend.ahead}</li>
       </ul>
     </div>
   )

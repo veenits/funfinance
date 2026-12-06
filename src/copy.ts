@@ -22,7 +22,7 @@ export const copy = {
   nav: { previous: 'Previous month', next: 'Next month', today: 'Go to today' },
   calendarLabel: 'Month calendar',
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-  legend: { green: 'Under your allowance', red: 'Over your allowance', neutral: 'Right on it' },
+  legend: { green: 'Under your allowance', red: 'Over your allowance', neutral: 'Right on it', ahead: 'Still ahead' },
   futureDay: 'not yet',
   whereItWent: {
     title: 'Where it went',

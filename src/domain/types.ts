@@ -42,7 +42,7 @@ export interface DayCell {
   state: DayState
   /** That day's money out, integer cents. */
   spentCents: number
-  /** roundCents(allowance − spentCents); null when the day is future. */
+  /** roundCents(allowance − spentCents), including a future day (usually the full allowance). */
   valueCents: number | null
 }
 
@@ -86,7 +86,7 @@ export interface DayDetail {
   items: Transaction[]
   allowanceCents: number
   spentCents: number
-  /** null when the day is future. */
+  /** Rounded day value. Set for a future day too; that day still does not open. */
   valueCents: number | null
   state: DayState
 }
