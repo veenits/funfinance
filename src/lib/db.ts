@@ -27,29 +27,27 @@ export interface OutboxRow {
  * explicit account action (item 19). Schema v2 is the pre-account shape; direction comes from the
  * category, never stored.
  */
-export const db = new Dexie('pocketpal') as Dexie & {
+export type PocketPalDatabase = Dexie & {
   transactions: EntityTable<LocalTransaction, 'id'>
   meta: EntityTable<AccountChoiceRow, 'accountId'>
   outbox: EntityTable<OutboxRow, 'id'>
 }
 
-// v1 is kept so Dexie can upgrade from it.
-db.version(1).stores({
-  transactions: 'id, date, category',
-  budgets: 'category',
-  coachMessages: 'id, createdAt',
-  merchantPrefs: 'merchant',
-})
+export function configureSchema(database: Dexie): void {
+  // v1 is kept so Dexie can upgrade from it.
+  database.version(1).stores({
+    transactions: 'id, date, category',
+    budgets: 'category',
+    coachMessages: 'id, createdAt',
+    merchantPrefs: 'merchant',
+  })
 
-// v2: v1 rows used different categories and no v1 build was ever served, so they are cleared.
-db.version(2)
-  .stores({ transactions: 'id, date', budgets: null, coachMessages: null, merchantPrefs: null })
-  .upgrade((tx) => tx.table('transactions').clear())
+  // v2 removes retired stores. Existing transactions are preserved for the v3 account upgrade.
+  database.version(2).stores({ transactions: 'id, date', budgets: null, coachMessages: null, merchantPrefs: null })
 
-// v3 (item 19): adds the account-choice and outbox stores. `transactions` keeps its existing rows —
-// `deletedAt` is an optional field on the same store, so no store rebuild and no data loss.
-db.version(3).stores({
-  transactions: 'id, date',
-  meta: 'accountId',
-  outbox: 'id, at',
-})
+  // v3 adds account stores. The transactions table is intentionally untouched: v2 rows survive.
+  database.version(3).stores({ transactions: 'id, date', meta: 'accountId', outbox: 'id, at' })
+}
+
+export const db = new Dexie('pocketpal') as PocketPalDatabase
+configureSchema(db)
