@@ -15,7 +15,10 @@ function setState(next: AccountState) { state = next; listeners.forEach((listene
 export function getAccountState(): AccountState { return state }
 export function subscribeAccount(listener: Listener): () => void { listeners.add(listener); return () => listeners.delete(listener) }
 
-const accountKey = (email: string) => email.toLowerCase()
+function accountIdOf(user: { id?: string; email: string }): string {
+  return user.id || user.email.toLowerCase()
+}
+
 const heldIds = (accountId: string) => db.meta.get(accountId).then((row) => new Set(row?.choice === 'empty' ? row.heldIds : []))
 
 async function mergeServerRows(rows: Transaction[], withheld = new Set<string>()) {
@@ -24,75 +27,152 @@ async function mergeServerRows(rows: Transaction[], withheld = new Set<string>()
       if (withheld.has(row.id)) continue
       const local = await db.transactions.get(row.id)
       if (!local || row.updatedAt > local.updatedAt) {
-        if ('deletedAt' in row && row.deletedAt) await db.transactions.delete(row.id)
-        else await db.transactions.put(row)
+        await db.transactions.put(row)
       }
     }
   })
 }
 
+/** Rows created after the choice, including ones logged while signed out, enqueue on the next sign-in. */
+async function enqueueLocal(accountId: string) {
+  const held = await heldIds(accountId)
+  const now = new Date().toISOString()
+  const fresh = (await db.transactions.toArray()).filter((row) => !held.has(row.id))
+  if (fresh.length === 0) return
+  await db.outbox.bulkPut(fresh.map((row) => ({ id: row.id, op: 'upsert' as const, payload: row, at: now })))
+}
+
 async function flushOutbox(accountId: string) {
   const held = await heldIds(accountId)
   const rows = await db.outbox.toArray()
-  const send = rows.filter((row) => !held.has(row.id)).map((row) => row.payload).filter((row): row is LocalTransaction => Boolean(row))
-  if (!send.length) return
+  const blocked = rows.filter((row) => held.has(row.id))
+  if (blocked.length > 0) await db.outbox.bulkDelete(blocked.map((row) => row.id))
+  const pending = rows.filter((row) => !held.has(row.id) && row.payload)
+  if (pending.length === 0) return
+  const send = pending.map((row) => row.payload).filter((row): row is LocalTransaction => Boolean(row))
   try {
-    await pushTransactions(send)
-    await db.outbox.bulkDelete(rows.filter((row) => send.some((item) => item.id === row.id)).map((row) => row.id))
-  } catch { /* retry on the next signed-in load or write */ }
+    for (let i = 0; i < send.length; i += 400) await pushTransactions(send.slice(i, i + 400))
+    await db.outbox.bulkDelete(pending.map((row) => row.id))
+  } catch {
+    // The same ids stay queued for the next signed-in load. IndexedDB is unchanged.
+  }
+}
+
+async function pullIntoDevice(withheld = new Set<string>()) {
+  try {
+    await mergeServerRows(await pullTransactions(), withheld)
+  } catch {
+    // Stay signed in. The next load pulls again.
+  }
 }
 
 async function prepare(accountId: string): Promise<boolean> {
   const choice = await db.meta.get(accountId)
-  const rows = await db.transactions.toArray()
-  if (choice) { await flushOutbox(accountId); await mergeServerRows(await pullTransactions(), new Set(choice.heldIds)); return false }
-  if (rows.length === 0) {
-    await mergeServerRows(await pullTransactions())
-    await db.meta.put({ accountId, choice: 'bring', heldIds: [], at: new Date().toISOString() })
+  if (choice) {
+    await enqueueLocal(accountId)
+    await flushOutbox(accountId)
+    await pullIntoDevice(new Set(choice.heldIds))
+    return false
+  }
+  if ((await db.transactions.count()) === 0) {
+    try {
+      await mergeServerRows(await pullTransactions())
+      await db.meta.put({ accountId, choice: 'bring', heldIds: [], at: new Date().toISOString() })
+    } catch {
+      // Nothing local, so there is no sheet. Leave the choice unrecorded and retry the pull next time.
+    }
     return false
   }
   return true
+}
+
+async function signedIn(user: { id?: string; email: string }): Promise<void> {
+  const accountId = accountIdOf(user)
+  setState({ status: 'signedIn', email: user.email, accountId, choiceNeeded: await prepare(accountId) })
 }
 
 export async function checkSession(): Promise<void> {
   try {
     const user = await me()
     if (!user) return setState({ status: 'signedOut' })
-    setState({ status: 'signedIn', email: user.email, accountId: user.id, choiceNeeded: await prepare(user.id) })
-  } catch { setState({ status: 'signedOut' }) }
+    await signedIn(user)
+  } catch {
+    setState({ status: 'signedOut' })
+  }
 }
-export async function requestCode(email: string): Promise<boolean> { await apiRequestCode(email); setState({ status: 'codeSent', email }); return true }
-export async function verifyCode(email: string, code: string): Promise<boolean> {
-  const user = await apiVerifyCode(email, code)
-  const session = await me()
-  if (!session) throw new Error('session unavailable')
-  setState({ status: 'signedIn', email: user.email, accountId: session.id, choiceNeeded: await prepare(session.id) })
+
+export async function requestCode(email: string): Promise<boolean> {
+  await apiRequestCode(email)
+  setState({ status: 'codeSent', email })
   return true
 }
-export async function logOut(): Promise<void> { await apiLogout(); setState({ status: 'signedOut' }) }
-export async function chooseEmpty(email: string): Promise<void> {
-  const ids = await db.transactions.toCollection().primaryKeys() as string[]
-  const current = state.status === 'signedIn' ? state : null
-  await db.meta.put({ accountId: current?.accountId ?? accountKey(email), choice: 'empty', heldIds: ids, at: new Date().toISOString() })
-  setState({ status: 'signedIn', email, accountId: current?.accountId ?? accountKey(email), choiceNeeded: false }); await flushOutbox(current?.accountId ?? accountKey(email))
+
+export async function verifyCode(email: string, code: string): Promise<boolean> {
+  const verified = await apiVerifyCode(email, code)
+  const session = await me()
+  await signedIn(session ?? verified)
+  return true
 }
-export async function chooseBring(email: string): Promise<boolean> {
+
+export async function logOut(): Promise<void> {
+  await apiLogout()
+  setState({ status: 'signedOut' })
+}
+
+export async function chooseEmpty(): Promise<void> {
+  if (state.status !== 'signedIn') return
+  const ids = (await db.transactions.toCollection().primaryKeys()) as string[]
+  const { email, accountId } = state
+  await db.meta.put({ accountId, choice: 'empty', heldIds: ids, at: new Date().toISOString() })
+  setState({ status: 'signedIn', email, accountId, choiceNeeded: false })
+  await flushOutbox(accountId)
+}
+
+export async function chooseBring(): Promise<boolean> {
+  if (state.status !== 'signedIn') return false
   const rows = await db.transactions.toArray()
+  if (rows.length === 0) return false
+  const { email, accountId } = state
   try {
     await pushTransactions(rows)
-    const accountId = state.status === 'signedIn' ? state.accountId : accountKey(email)
-    await db.meta.put({ accountId, choice: 'bring', heldIds: [], at: new Date().toISOString() })
-    await mergeServerRows(await pullTransactions())
-    setState({ status: 'signedIn', email, accountId, choiceNeeded: false }); await flushOutbox(accountId)
-    return true
-  } catch { return false }
+  } catch {
+    return false
+  }
+  // The choice is committed only after the post-write pull succeeds. If the pull
+  // fails, keep the sheet open so the user can retry without recording a partial choice.
+  await mergeServerRows(await pullTransactions())
+  await db.meta.put({ accountId, choice: 'bring', heldIds: [], at: new Date().toISOString() })
+  setState({ status: 'signedIn', email, accountId, choiceNeeded: false })
+  await flushOutbox(accountId)
+  return true
 }
+
 export async function syncRow(row: LocalTransaction): Promise<void> {
   if (state.status !== 'signedIn' || state.choiceNeeded || (await heldIds(state.accountId)).has(row.id)) return
-  try { await pushTransactions([row]) } catch { await db.outbox.put({ id: row.id, op: 'upsert', payload: row, at: new Date().toISOString() }) }
+  try {
+    await pushTransactions([row])
+  } catch {
+    await db.outbox.put({ id: row.id, op: 'upsert', payload: row, at: new Date().toISOString() })
+  }
 }
+
 export async function syncDelete(row: LocalTransaction): Promise<void> {
   if (state.status !== 'signedIn' || state.choiceNeeded || (await heldIds(state.accountId)).has(row.id)) return
-  const tombstone = { ...row, deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
-  try { await pushTransactions([tombstone]) } catch { await db.outbox.put({ id: row.id, op: 'delete', payload: tombstone, at: new Date().toISOString() }) }
+  const tombstone = row.deletedAt ? row : { ...row, deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+  try {
+    await pushTransactions([tombstone])
+  } catch {
+    await db.outbox.put({ id: row.id, op: 'delete', payload: tombstone, at: new Date().toISOString() })
+  }
+}
+
+/** Undo has to beat the tombstone, so the server copy gets a newer updatedAt than the local row keeps. */
+export async function syncRestore(row: LocalTransaction): Promise<void> {
+  if (state.status !== 'signedIn' || state.choiceNeeded || (await heldIds(state.accountId)).has(row.id)) return
+  const revived = { ...row, deletedAt: undefined, updatedAt: new Date().toISOString() }
+  try {
+    await pushTransactions([revived])
+  } catch {
+    await db.outbox.put({ id: row.id, op: 'upsert', payload: revived, at: revived.updatedAt })
+  }
 }

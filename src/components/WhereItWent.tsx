@@ -6,7 +6,7 @@ import { readStoredCurrency } from '../domain/currency'
 /** Item 9: under the calendar, where this month's money went by spend category. */
 export function WhereItWent({ rows }: { rows: CategorySpendRow[] }) {
   return (
-    <section aria-labelledby="where-it-went-title" className="rounded-2xl border border-stone-200 bg-white p-4">
+    <section aria-labelledby="where-it-went-title" className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
       <h2 id="where-it-went-title" className="text-base font-semibold text-stone-900">{copy.whereItWent.title}</h2>
       {rows.length === 0 ? (
         <p className="mt-2 text-sm text-stone-600">{copy.whereItWent.empty}</p>

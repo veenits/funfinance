@@ -17,7 +17,7 @@ export function TodayLine({ view }: { view: MonthView }) {
       role="status"
       data-testid="today-line"
       data-state={today.state}
-      className={`rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-xl font-semibold sm:text-2xl ${TEXT[today.state]}`}
+      className={`rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-xl font-semibold sm:text-2xl dark:border-stone-700 dark:bg-stone-900 ${TEXT[today.state]}`}
     >
       {text}
     </p>

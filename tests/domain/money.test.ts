@@ -33,6 +33,14 @@ describe('formatting', () => {
     expect(spokenSigned(-2050)).toBe('minus 20 dollars 50 cents')
     expect(spokenSigned(0)).toBe('0 dollars')
   })
+  it('shows the same stored integer in USD, INR, and JPY', () => {
+    expect(formatMoney(1000, 'USD')).toBe('$10.00')
+    expect(formatMoney(1000, 'INR')).toBe('₹10.00')
+    expect(formatMoney(1000, 'JPY')).toBe('¥1,000')
+    expect(formatSigned(1000, { currency: 'KRW' })).toBe('+₩1,000')
+    expect(spokenSigned(1000, 'INR')).toBe('plus 10 INR')
+    expect(spokenSigned(1000, 'JPY')).not.toContain('dollar')
+  })
 })
 
 describe('parseAmountCents', () => {

@@ -50,14 +50,16 @@ export async function me(): Promise<{ id: string; email: string } | null> {
   return res.json()
 }
 
-export async function pullTransactions(): Promise<Transaction[]> {
+export type ServerTransaction = Transaction & { deletedAt?: string | null }
+
+export async function pullTransactions(): Promise<ServerTransaction[]> {
   const res = await call('/api/transactions')
-  const body = await res.json() as { transactions: Transaction[] }
-  return body.transactions
+  const body = (await res.json()) as { transactions?: ServerTransaction[] }
+  return body.transactions ?? []
 }
 
 /** One all-or-nothing batch — the Bring button, or the signed-in outbox. */
-export async function pushTransactions(rows: Transaction[]): Promise<void> {
+export async function pushTransactions(rows: ServerTransaction[]): Promise<void> {
   await call('/api/transactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

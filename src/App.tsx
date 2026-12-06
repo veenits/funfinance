@@ -17,44 +17,13 @@ import { rememberLastSpendCategory } from './lib/lastSpendCategory'
 import { useMonthTransactions } from './lib/useMonthTransactions'
 import { usePrevMonthIncome } from './lib/usePrevMonthIncome'
 import { useToday } from './lib/useToday'
-import { chooseBring, chooseEmpty, checkSession, getAccountState, logOut, requestCode, subscribeAccount, verifyCode, type AccountState } from './lib/account'
+import { checkSession, chooseBring, chooseEmpty, getAccountState, logOut, requestCode, subscribeAccount, verifyCode, type AccountState } from './lib/account'
 import { ApiError } from './lib/api'
 import { CURRENCY_CODES, CURRENCY_NAMES, readStoredCurrency, writeStoredCurrency, type CurrencyCode } from './domain/currency'
 import { useTheme } from './lib/useTheme'
+import { BringSheet, MenuSheet, SettingsSheet, SignInSheet } from './components/AccountPanels'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-function AccountSheet({ onClose }: { onClose: () => void }) {
-  const account = getAccountState()
-  const [email, setEmail] = useState(account.status === 'codeSent' ? account.email : '')
-  const [code, setCode] = useState('')
-  const [sent, setSent] = useState(account.status === 'codeSent')
-  const [wait, setWait] = useState(account.status === 'codeSent' ? 30 : 0)
-  const [error, setError] = useState('')
-  useEffect(() => { if (!wait) return; const id = window.setInterval(() => setWait((n) => Math.max(0, n - 1)), 1000); return () => window.clearInterval(id) }, [wait])
-  async function send() {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError(copy.auth.errorEmailInvalid)
-    try { await requestCode(email.trim()); setSent(true); setWait(30); setError('') } catch { setError(copy.auth.errorNetwork) }
-  }
-  async function verify() {
-    if (!/^\d{6}$/.test(code)) return setError(copy.auth.errorCode)
-    try { await verifyCode(email.trim(), code); onClose() } catch (errorLike) { setError(errorLike instanceof ApiError ? copy.auth.errorCode : copy.auth.errorNetwork) }
-  }
-  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/40 p-4 sm:items-center">
-    <section role="dialog" aria-modal="true" aria-labelledby="account-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
-      <div className="flex items-start justify-between"><h2 id="account-title" className="text-lg font-semibold text-stone-900">{copy.auth.title}</h2><button type="button" onClick={onClose} className="rounded-full px-3 py-1 text-sm">{copy.detail.close}</button></div>
-      {!sent ? <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void send() }}><label className="block text-sm font-medium text-stone-700" htmlFor="account-email">{copy.auth.email}</label><input id="account-email" type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-xl border border-stone-300 px-3 py-2 text-base" /><button className="rounded-full bg-stone-800 px-5 py-2 text-sm font-medium text-white">{copy.auth.emailContinue}</button></form> : <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void verify() }}><p className="text-sm text-stone-700">{copy.auth.codeSentTo(email)}</p><label className="block text-sm font-medium text-stone-700" htmlFor="account-code">{copy.auth.codeLabel}</label><input id="account-code" inputMode="numeric" autoFocus maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="w-full rounded-xl border border-stone-300 px-3 py-2 text-base tracking-[.3em]" /><button className="rounded-full bg-stone-800 px-5 py-2 text-sm font-medium text-white">{copy.auth.continue}</button><button type="button" disabled={wait > 0} onClick={() => void send()} className="ml-2 rounded-full border border-stone-300 px-4 py-2 text-sm disabled:opacity-50">{wait > 0 ? `${copy.auth.resend} (${wait}s)` : copy.auth.resend}</button></form>}
-      {!sent ? <form noValidate className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void send() }}><label className="block text-sm font-medium text-stone-700" htmlFor="account-email">{copy.auth.email}</label><input id="account-email" type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-xl border border-stone-300 px-3 py-2 text-base" /><button className="rounded-full bg-stone-800 px-5 py-2 text-sm font-medium text-white">{copy.auth.emailContinue}</button></form> : <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void verify() }}><p className="text-sm text-stone-700">{copy.auth.codeSentTo(email)}</p><label className="block text-sm font-medium text-stone-700" htmlFor="account-code">{copy.auth.codeLabel}</label><input id="account-code" inputMode="numeric" autoFocus maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="w-full rounded-xl border border-stone-300 px-3 py-2 text-base tracking-[.3em]" /><button className="rounded-full bg-stone-800 px-5 py-2 text-sm font-medium text-white">{copy.auth.continue}</button><button type="button" disabled={wait > 0} onClick={() => void send()} className="ml-2 rounded-full border border-stone-300 px-4 py-2 text-sm disabled:opacity-50">{wait > 0 ? `${copy.auth.resend} (${wait}s)` : copy.auth.resend}</button></form>}
-      {error && <p role="alert" className="mt-3 text-sm text-rose-800">{error}</p>}
-    </section>
-  </div>
-}
-
-function BringSheet({ email }: { email: string }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/40 p-4 sm:items-center"><section role="dialog" aria-modal="true" aria-labelledby="bring-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"><h2 id="bring-title" className="text-lg font-semibold text-stone-900">{copy.bringOrStart.title}</h2><p className="mt-2 text-sm text-stone-700">{copy.bringOrStart.body}</p><div className="mt-5 grid gap-2"><button disabled={busy} onClick={async () => { setBusy(true); if (!(await chooseBring(email))) { setError(copy.auth.errorNetwork); setBusy(false) } }} className="rounded-full bg-stone-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{copy.bringOrStart.bring}</button><button disabled={busy} onClick={() => void chooseEmpty(email)} className="rounded-full border border-stone-300 px-4 py-2 text-sm font-medium text-stone-800 disabled:opacity-50">{copy.bringOrStart.startEmpty}</button></div><p className="mt-3 text-xs text-stone-600">{copy.bringOrStart.reassurance}</p>{error && <p role="alert" className="mt-2 text-sm text-rose-800">{error}</p>}</section></div>
-}
 
 export default function App() {
   const today = useToday()
@@ -109,6 +78,7 @@ export default function App() {
   const [incomeFocusRequest, setIncomeFocusRequest] = useState(0)
   const [sheet, setSheet] = useState<{ date?: IsoDate } | null>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLButtonElement>(null)
   const closeSheet = () => {
     const fromDetail = sheet?.date !== undefined
     setSheet(null)
@@ -127,13 +97,26 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-stone-200 bg-white/70 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+      <header className="border-b border-stone-200 bg-white/70 backdrop-blur dark:border-stone-700 dark:bg-stone-900/80">
+        <div className="mx-auto flex max-w-2xl items-start justify-between gap-3 px-4 py-4">
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-stone-900">{copy.appName}</h1>
-            <p className="max-w-md text-sm text-stone-600">{copy.tagline}</p>
+            <h1 className="text-lg font-semibold tracking-tight text-stone-900 dark:text-stone-100">{copy.appName}</h1>
+            <p className="max-w-md text-sm text-stone-600 dark:text-stone-400">{copy.tagline}</p>
+            <span className="mt-2 inline-flex rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+              {account.status === 'signedIn' ? copy.status.signedIn : copy.status.signedOut}
+            </span>
+            {account.status === 'signedIn' && <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">{account.email}</p>}
           </div>
-            <div className="relative"><button type="button" aria-label={copy.menu.open} onClick={() => setMenu((open) => !open)} className="rounded-full border border-stone-300 px-3 py-1 text-sm">{copy.menu.open}</button>{menu && <div className="absolute right-0 z-20 mt-2 w-48 rounded-xl border border-stone-200 bg-white p-2 shadow-lg"><button type="button" className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-100" onClick={() => { setSettings(true); setMenu(false) }}>{copy.menu.settings}</button>{account.status === 'signedIn' ? <button type="button" className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-100" onClick={() => { void logOut(); setMenu(false) }}>{copy.menu.logOut}</button> : <button type="button" className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-100" onClick={() => { setAccountSheet(true); setMenu(false) }}>{copy.menu.signedOutRow}</button>}</div>}</div>
+          <button
+            ref={menuRef}
+            type="button"
+            aria-label={copy.menu.open}
+            aria-expanded={menu}
+            onClick={() => setMenu(true)}
+            className="inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-stone-300 bg-white px-3 text-sm font-medium text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:border-stone-500 dark:bg-stone-900 dark:text-stone-100"
+          >
+            {copy.menu.open}
+          </button>
         </div>
       </header>
 
@@ -184,7 +167,7 @@ export default function App() {
                 <WhereItWent rows={whereRows} />
               </div>
               <div className="lg:col-start-1 lg:row-start-3">
-                <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4">
+                <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
                   <h2 id="add-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.addTitle}</h2>
                   <TransactionForm
                     today={today}
@@ -199,9 +182,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-stone-200 px-4 py-6 text-center text-xs text-stone-600">{copy.footer}</footer>
-
-      <p className="mx-auto max-w-2xl px-4 pb-4 text-center text-xs text-stone-600">{account.status === 'signedIn' ? copy.status.signedIn : copy.status.signedOut}</p>
+      <footer className="border-t border-stone-200 px-4 py-6 text-center text-xs text-stone-600 dark:border-stone-700 dark:text-stone-400">{copy.footer}</footer>
 
       <button
         ref={fabRef}
@@ -213,9 +194,27 @@ export default function App() {
         +
       </button>
       {sheet && <QuickAddSheet today={today} date={sheet.date} onSubmit={add} onClose={closeSheet} />}
-      {accountSheet && <AccountSheet onClose={() => setAccountSheet(false)} />}
-      {account.status === 'signedIn' && account.choiceNeeded && <BringSheet email={account.email} />}
-      {settings && <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/40 p-4 sm:items-center"><section role="dialog" aria-modal="true" aria-labelledby="settings-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"><div className="flex items-start justify-between"><h2 id="settings-title" className="text-lg font-semibold text-stone-900">{copy.settings.title}</h2><button type="button" onClick={() => setSettings(false)} className="rounded-full px-3 py-1 text-sm">{copy.detail.close}</button></div><fieldset className="mt-4"><legend className="text-sm font-medium text-stone-700">{copy.settings.appearance}</legend><div className="mt-2 grid gap-2">{([['light', copy.settings.light], ['dark', copy.settings.dark], ['system', copy.settings.matchDevice]] as const).map(([value, label]) => <label key={value} className="flex items-center gap-2 text-sm"><input type="radio" name="theme" checked={theme === value} onChange={() => setTheme(value)} />{label}</label>)}</div></fieldset><label className="mt-4 block text-sm font-medium text-stone-700">{copy.settings.currency}<select value={currency} onChange={(e) => { const next = e.target.value as CurrencyCode; writeStoredCurrency(next); setCurrency(next) }} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2">{CURRENCY_CODES.map((code) => <option key={code} value={code}>{code} · {CURRENCY_NAMES[code]}</option>)}</select></label></section></div>}
+      {menu && (
+        <MenuSheet
+          accountRow={account.status === 'signedIn' ? 'in' : account.status === 'signedOut' ? 'out' : 'pending'}
+          email={account.status === 'signedIn' ? account.email : ''}
+          onClose={() => { setMenu(false); requestAnimationFrame(() => menuRef.current?.focus()) }}
+          onSettings={() => { setMenu(false); setSettings(true) }}
+          onSignIn={() => { setMenu(false); setAccountSheet(true) }}
+          onLogOut={() => { void logOut(); setMenu(false); requestAnimationFrame(() => menuRef.current?.focus()) }}
+        />
+      )}
+      {accountSheet && <SignInSheet onClose={() => { setAccountSheet(false); requestAnimationFrame(() => menuRef.current?.focus()) }} />}
+      {account.status === 'signedIn' && account.choiceNeeded && <BringSheet />}
+      {settings && (
+        <SettingsSheet
+          theme={theme}
+          currency={currency}
+          onTheme={setTheme}
+          onCurrency={(next) => { writeStoredCurrency(next); setCurrency(next) }}
+          onClose={() => { setSettings(false); requestAnimationFrame(() => menuRef.current?.focus()) }}
+        />
+      )}
     </div>
   )
 }

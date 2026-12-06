@@ -8,7 +8,7 @@ const TEXT = { green: 'text-emerald-800', red: 'text-rose-800', neutral: 'text-s
 export function PerDayHeader({ view }: { view: MonthView }) {
   const currency = readStoredCurrency()
   const { header } = view
-  const item = 'rounded-2xl border border-stone-200 bg-white px-3 py-3 text-center sm:px-4'
+  const item = 'rounded-2xl border border-stone-200 bg-white px-3 py-3 text-center sm:px-4 dark:border-stone-700 dark:bg-stone-900'
   const label = 'text-xs font-medium text-stone-600'
   return (
     <dl className="grid grid-cols-3 gap-2" data-testid="per-day-header">

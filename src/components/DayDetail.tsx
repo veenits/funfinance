@@ -71,7 +71,7 @@ export function DayDetail({
   }
 
   return (
-    <section ref={sectionRef} tabIndex={-1} aria-label={`${prettyDate(detail.date)} details`} className="focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-700 rounded-2xl border border-stone-200 bg-white p-4">
+    <section ref={sectionRef} tabIndex={-1} aria-label={`${prettyDate(detail.date)} details`} className="focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-700 rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-base font-semibold text-stone-900">{prettyDate(detail.date)}</h3>
         <button type="button" onClick={onClose} className="rounded-full px-3 py-1 text-sm font-medium text-stone-700 hover:bg-stone-100">

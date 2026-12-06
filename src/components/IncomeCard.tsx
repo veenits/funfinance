@@ -6,7 +6,7 @@ export function IncomeCard({ onAddIncome }: { onAddIncome: () => void }) {
     <div
       role="status"
       data-testid="income-prompt"
-      className="rounded-2xl border border-stone-200 bg-white px-4 py-4 text-center"
+      className="rounded-2xl border border-stone-200 bg-white px-4 py-4 text-center dark:border-stone-700 dark:bg-stone-900"
     >
       <p className="text-base font-medium text-stone-800">{copy.incomePrompt}</p>
       <p className="mt-1 text-sm text-stone-600">{copy.incomePromptDetail}</p>

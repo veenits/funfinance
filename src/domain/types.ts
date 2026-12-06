@@ -29,6 +29,7 @@ export interface Transaction {
   /** ISO timestamps, for stable ordering in the day detail. */
   createdAt: string
   updatedAt: string
+  deletedAt?: string
 }
 
 export type DayState = 'green' | 'red' | 'neutral' | 'future'
