@@ -1,6 +1,7 @@
 import { formatMoney } from '../domain'
 import type { CategorySpendRow } from '../domain'
 import { copy } from '../copy'
+import { readStoredCurrency } from '../domain/currency'
 
 /** Item 9: under the calendar, where this month's money went by spend category. */
 export function WhereItWent({ rows }: { rows: CategorySpendRow[] }) {
@@ -15,7 +16,7 @@ export function WhereItWent({ rows }: { rows: CategorySpendRow[] }) {
             <li key={r.category} data-testid="where-row" className="flex items-baseline justify-between gap-3 py-1.5">
               <span className="text-sm text-stone-800">{r.label}</span>
               <span className="tabular-nums text-sm font-medium text-stone-900">
-                {formatMoney(r.amountCents)} ({r.sharePercent}%)
+                {formatMoney(r.amountCents, readStoredCurrency())} ({r.sharePercent}%)
               </span>
             </li>
           ))}

@@ -2,6 +2,7 @@ import { formatSigned, spokenSigned } from '../domain'
 import type { DayCell, DayState, MonthView } from '../domain'
 import { copy } from '../copy'
 import { useCompact } from '../lib/useCompact'
+import { readStoredCurrency } from '../domain/currency'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -43,7 +44,7 @@ function DayButton({
   const future = cell.state === 'future'
   const isToday = cell.date === today
   const cents = cell.valueCents ?? 0
-  const spoken = spokenSigned(cents)
+  const spoken = spokenSigned(cents, readStoredCurrency())
   const label = future
     ? `${dayName}, ${copy.futureDay}, ${spoken}`
     : isToday
@@ -66,7 +67,7 @@ function DayButton({
     >
       <span className="font-semibold">{cell.day}</span>
       <span className={`whitespace-nowrap font-medium tabular-nums ${future ? futureAmountClass(cents) : ''}`} data-testid="day-value">
-        {formatSigned(cents, { compact })}
+        {formatSigned(cents, { compact, currency: readStoredCurrency() })}
       </span>
     </button>
   )

@@ -1,4 +1,9 @@
-/** Money helpers. All amounts are cents. Rounding happens only here, at the display boundary. */
+/**
+ * Money helpers. All amounts are stored integer minor units. Rounding happens only here, at the
+ * display boundary. Default currency is USD (2 decimals) unless item 19's device currency choice
+ * is passed in — that choice never converts the stored integer, only how it is displayed.
+ */
+import { DEFAULT_CURRENCY, decimalsFor, type CurrencyCode } from './currency'
 
 export const MINUS = '−' // "−", required by the spec (not a hyphen)
 
@@ -8,40 +13,58 @@ export function roundCents(x: number): number {
   return r === 0 ? 0 : r
 }
 
-function dollars(absCents: number, withCents: boolean): string {
-  const whole = Math.floor(absCents / 100).toLocaleString('en-US')
-  if (!withCents) return `$${whole}`
-  return `$${whole}.${String(absCents % 100).padStart(2, '0')}`
+/** The stored integer in its currency's major unit: /100 for a 2-decimal currency, as-is for JPY/KRW. */
+function majorAmount(absUnits: number, code: CurrencyCode): number {
+  return decimalsFor(code) === 0 ? absUnits : absUnits / 100
 }
 
-/** Unsigned amount, always 2 decimals: "$1,234.50", "$0.00". Input is rounded first. */
-export function formatMoney(cents: number): string {
-  return dollars(Math.abs(roundCents(cents)), true)
+function formatAmount(absUnits: number, code: CurrencyCode, decimals: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: code,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(majorAmount(absUnits, code))
+}
+
+/** Unsigned amount, e.g. "$1,234.50", "¥1,000", "$0.00". Input is rounded first. */
+export function formatMoney(cents: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
+  return formatAmount(Math.abs(roundCents(cents)), currency, decimalsFor(currency))
 }
 
 /**
  * Signed amount: "+$10.00", "−$20.00" (U+2212), "$0.00".
- * `compact` drops cents (rounded half away from zero to whole dollars) for cells under 400 px wide.
- * In compact mode a value that rounds to $0 still shows its sign from cents, e.g. "+$0" — colour
- * always follows the cents value, not the compact text.
+ * `compact` drops the fraction (rounded half away from zero to the whole major unit) for cells
+ * under 400 px wide. In compact mode a value that rounds to zero still shows its sign from the
+ * unrounded amount, e.g. "+$0" — colour always follows that amount, not the compact text.
  */
-export function formatSigned(cents: number, opts: { compact?: boolean } = {}): string {
+export function formatSigned(cents: number, opts: { compact?: boolean; currency?: CurrencyCode } = {}): string {
+  const code = opts.currency ?? DEFAULT_CURRENCY
   const c = roundCents(cents)
-  if (c === 0) return opts.compact ? '$0' : '$0.00'
+  const decimals = decimalsFor(code)
+  if (c === 0) return formatAmount(0, code, opts.compact ? 0 : decimals)
   const sign = c > 0 ? '+' : MINUS
   const abs = Math.abs(c)
-  const body = opts.compact ? dollars(roundCents(abs / 100) * 100, false) : dollars(abs, true)
+  const unit = decimals === 0 ? 1 : 100
+  const body = opts.compact
+    ? formatAmount(Math.round(abs / unit) * unit, code, 0)
+    : formatAmount(abs, code, decimals)
   return `${sign}${body}`
 }
 
-/** Screen-reader text: "plus 10 dollars", "minus 20 dollars 50 cents", "0 dollars". */
-export function spokenSigned(cents: number): string {
+/** Screen-reader text. Says "dollars"/"cents" only for USD; a non-USD currency says its code instead. */
+export function spokenSigned(cents: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
   const c = roundCents(cents)
   const abs = Math.abs(c)
-  const d = Math.floor(abs / 100)
-  const r = abs % 100
-  const words = `${d.toLocaleString('en-US')} dollars${r ? ` ${r} cents` : ''}`
-  if (c === 0) return '0 dollars'
+  if (currency === 'USD') {
+    const d = Math.floor(abs / 100)
+    const r = abs % 100
+    const words = `${d.toLocaleString('en-US')} dollars${r ? ` ${r} cents` : ''}`
+    if (c === 0) return '0 dollars'
+    return `${c > 0 ? 'plus' : 'minus'} ${words}`
+  }
+  const words = `${majorAmount(abs, currency).toLocaleString('en-US')} ${currency}`
+  if (c === 0) return `0 ${currency}`
   return `${c > 0 ? 'plus' : 'minus'} ${words}`
 }
 

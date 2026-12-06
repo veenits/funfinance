@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { handleApi } from './api.mjs';
 
 const root = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const port = Number(process.env.PORT) || 10000;
@@ -29,6 +30,11 @@ async function handle(req, res) {
   }
   if (path.includes('\0')) return send(res, 400, { 'content-type': 'text/plain; charset=utf-8' }, 'bad request');
   if (path === '/health') return send(res, 200, { 'content-type': 'application/json' }, '{"status":"ok"}');
+
+  if (path.startsWith('/api/')) {
+    res.writeHead = ((orig) => (status, headers) => orig.call(res, status, { ...security, ...headers }))(res.writeHead);
+    return handleApi(req, res, path);
+  }
 
   let file = normalize(join(root, path));
   // Must be root itself or inside root + separator; a sibling like dist-old must not pass.

@@ -10,6 +10,15 @@
     <meta name="theme-color" content="#f6f5f1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Fun Finance — your month, day by day</title>
+    <script>
+      // Item 19: apply the stored theme before paint, so the first frame matches it. Keep this in
+      // sync with src/lib/theme.ts — it must stay inline so it runs before any stylesheet paints.
+      try {
+        var t = localStorage.getItem('funfinance.theme')
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

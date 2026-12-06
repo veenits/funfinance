@@ -5,6 +5,7 @@ import { copy } from '../copy'
 import { TransactionForm } from './TransactionForm'
 import { UndoToast } from './UndoToast'
 import { createUndoBuffer, type UndoBuffer } from '../lib/undoBuffer'
+import { readStoredCurrency } from '../domain/currency'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const TEXT = { green: 'text-emerald-800', red: 'text-rose-800', neutral: 'text-stone-700', future: 'text-stone-700' } as const
@@ -34,6 +35,7 @@ export function DayDetail({
   onAddOnThisDay: () => void
   onRestore: (row: Transaction) => Promise<void>
 }) {
+  const currency = readStoredCurrency()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [pendingUndo, setPendingUndo] = useState<Transaction | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
@@ -77,8 +79,8 @@ export function DayDetail({
         </button>
       </div>
       <p className="mt-1 text-sm text-stone-800" data-testid="day-summary-line">
-        {`Allowance ${formatMoney(detail.allowanceCents)} · Spent ${formatMoney(detail.spentCents)} · `}
-        <span className={`font-semibold ${TEXT[detail.state]}`}>{formatSigned(detail.valueCents ?? 0)}</span>
+        {`Allowance ${formatMoney(detail.allowanceCents, currency)} · Spent ${formatMoney(detail.spentCents, currency)} · `}
+        <span className={`font-semibold ${TEXT[detail.state]}`}>{formatSigned(detail.valueCents ?? 0, { currency })}</span>
       </p>
 
       {detail.items.length === 0 ? (
@@ -107,7 +109,7 @@ export function DayDetail({
                       <p className="text-xs text-stone-600">{isIn ? copy.detail.in : copy.detail.out}</p>
                     </div>
                     <p className={`text-sm font-semibold tabular-nums ${isIn ? 'text-emerald-800' : 'text-stone-900'}`}>
-                      {isIn ? '+' : '−'}{formatMoney(t.amountCents)}
+                      {isIn ? '+' : '−'}{formatMoney(t.amountCents, currency)}
                     </p>
                     <div className="flex gap-1">
                       <button type="button" onClick={() => setEditingId(t.id)} aria-label={`${copy.detail.edit} ${labelOf(t.category)}`} className="rounded-full px-3 py-1 text-sm text-stone-800 hover:bg-stone-100">
