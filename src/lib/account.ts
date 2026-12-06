@@ -26,7 +26,9 @@ async function mergeServerRows(rows: Transaction[], withheld = new Set<string>()
     for (const row of rows) {
       if (withheld.has(row.id)) continue
       const local = await db.transactions.get(row.id)
-      if (!local || row.updatedAt > local.updatedAt) {
+      const serverTime = Date.parse(row.updatedAt)
+      const localTime = local ? Date.parse(local.updatedAt) : Number.NEGATIVE_INFINITY
+      if (!local || serverTime > localTime) {
         await db.transactions.put(row)
       }
     }
@@ -96,9 +98,7 @@ export async function checkSession(): Promise<void> {
     const user = await me()
     if (!user) return setState({ status: 'signedOut' })
     await signedIn(user)
-  } catch {
-    setState({ status: 'signedOut' })
-  }
+  } catch { /* Keep the previous state on network or 5xx errors. Only me()'s 401 returns null. */ }
 }
 
 export async function requestCode(email: string): Promise<boolean> {

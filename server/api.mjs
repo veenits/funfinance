@@ -1,328 +1,269 @@
-// Item 19: /api dispatch. Mounted by server.mjs before the static fallback.
-import { randomBytes, randomInt, createHmac, randomUUID } from 'node:crypto';
+import { hmacEqual, hmacHex, sessionCookie, SESSION_MAX_AGE, tokenFrom } from './cookie.mjs'
+import { normalizeCode, normalizeEmail, validateBatch } from './validate.mjs'
 
-let pool;
-try {
-  if (process.env.DATABASE_URL) {
-    const { Pool } = await import('pg');
-    pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3, ssl: { rejectUnauthorized: false } });
-    await pool.query(`
-      BEGIN;
-      CREATE TABLE IF NOT EXISTS users (
-        id uuid PRIMARY KEY,
-        email text UNIQUE NOT NULL,
-        created_at timestamptz NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS login_codes (
-        id uuid PRIMARY KEY,
-        email text NOT NULL,
-        code_hash text NOT NULL,
-        expires_at timestamptz NOT NULL,
-        used_at timestamptz,
-        created_at timestamptz NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS sessions (
-        token_hash text PRIMARY KEY,
-        user_id uuid NOT NULL REFERENCES users (id),
-        expires_at timestamptz NOT NULL,
-        created_at timestamptz NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS transactions (
-        user_id uuid NOT NULL REFERENCES users (id),
-        id text NOT NULL,
-        date text NOT NULL,
-        amount_cents integer NOT NULL,
-        category text NOT NULL,
-        created_at timestamptz NOT NULL,
-        updated_at timestamptz NOT NULL,
-        deleted_at timestamptz,
-        PRIMARY KEY (user_id, id)
-      );
-      COMMIT;
-    `);
+const HOUR_MS = 60 * 60 * 1000
+const CODE_MS = 10 * 60 * 1000
+const SESSION_MS = SESSION_MAX_AGE * 1000
+const SEND_LIMIT = 5
+
+function addMillis(iso, ms) {
+  return new Date(Date.parse(iso) + ms).toISOString()
+}
+
+function json(status, value) {
+  return {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+    body: JSON.stringify(value),
   }
-} catch (err) {
-  console.error('db_init_failed', err);
-  pool = undefined;
 }
 
-const COOKIE_NAME = 'ff_session';
-const MAX_AGE = 2592000; // 30 days, seconds
-const CATEGORIES = new Set([
-  'pay', 'sideGig', 'gift', 'otherIn',
-  'food', 'groceries', 'transport', 'homeBills', 'shopping', 'fun', 'otherOut',
-]);
-
-function hmac(msg) {
-  return createHmac('sha256', process.env.AUTH_SECRET || '').update(msg).digest('hex');
+function err(status, code) {
+  return json(status, { error: code })
 }
 
-function parseCookies(header) {
-  const out = {};
-  if (!header) return out;
-  for (const part of header.split(';')) {
-    const i = part.indexOf('=');
-    if (i === -1) continue;
-    out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+function empty(status, headers = {}) {
+  return { status, headers: { 'cache-control': 'no-store', ...headers }, body: '' }
+}
+
+function withSession(result, token, https) {
+  return {
+    status: result.status,
+    body: result.body,
+    headers: {
+      ...result.headers,
+      'set-cookie': sessionCookie(token, { secure: Boolean(https), maxAge: SESSION_MAX_AGE }),
+    },
   }
-  return out;
 }
 
-function setCookie(res, value, { clear = false, secure } = {}) {
-  const maxAge = clear ? 0 : MAX_AGE;
-  const flags = [`${COOKIE_NAME}=${value}`, 'HttpOnly', 'SameSite=Lax', 'Path=/', `Max-Age=${maxAge}`];
-  if (secure) flags.push('Secure');
-  res.setHeader('Set-Cookie', flags.join('; '));
+function isJson(headers) {
+  const value = headers?.['content-type'] ?? headers?.['Content-Type'] ?? ''
+  return String(value).toLowerCase().includes('application/json')
 }
 
-function json(res, status, body, extraHeaders = {}) {
-  const payload = JSON.stringify(body);
-  res.writeHead(status, { 'content-type': 'application/json', ...extraHeaders });
-  res.end(payload);
-}
-
-function normalizeEmail(raw) {
-  if (typeof raw !== 'string') return null;
-  const email = raw.trim().toLowerCase();
-  if (email.length === 0 || email.length > 254) return null;
-  const at = email.indexOf('@');
-  if (at <= 0 || email.indexOf('@', at + 1) !== -1) return null;
-  const domain = email.slice(at + 1);
-  if (!domain.includes('.')) return null;
-  return email;
-}
-
-async function readBody(req) {
-  const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
-  if (chunks.length === 0) return {};
+function readJson(request) {
+  if (!isJson(request.headers)) return { error: err(415, 'unsupported_media_type') }
+  if (!request.bodyText) return { error: err(400, 'invalid_json') }
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return { value: JSON.parse(request.bodyText) }
   } catch {
-    return null;
+    return { error: err(400, 'invalid_json') }
   }
 }
 
-async function currentUser(req) {
-  if (!pool) return null;
-  const cookies = parseCookies(req.headers.cookie);
-  const raw = cookies[COOKIE_NAME];
-  if (!raw) return null;
-  const tokenHash = hmac(raw);
-  const { rows } = await pool.query(
-    `SELECT s.token_hash, u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = $1 AND s.expires_at > now()`,
-    [tokenHash],
-  );
-  if (rows.length === 0) return null;
-  return { tokenHash: rows[0].token_hash, userId: rows[0].id, email: rows[0].email };
-}
+export function createApi(deps) {
+  const { db, env, now, sendMail, newCode, newToken } = deps
 
-async function slideSession(tokenHash) {
-  await pool.query(`UPDATE sessions SET expires_at = now() + interval '30 days' WHERE token_hash = $1`, [tokenHash]);
-}
-
-async function sendCode(email, code) {
-  const from = process.env.MAIL_FROM;
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || !from) return false;
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        from,
-        to: email,
-        subject: 'Your Fun Finance code',
-        text: `Your Fun Finance code is ${code}. It expires in 10 minutes.`,
-      }),
-    });
-    if (!res.ok) return false;
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function isSecure(req) {
-  return req.headers['x-forwarded-proto'] === 'https';
-}
-
-export async function handleApi(req, res, pathname) {
-  if (!pool) {
-    return json(res, 503, { error: 'unavailable' });
-  }
-
-  if (!process.env.AUTH_SECRET || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) {
-    return json(res, 503, { error: 'unavailable' });
-  }
-
-  if (pathname === '/api/auth/request' && req.method === 'POST') {
-    const body = await readBody(req);
-    const email = body ? normalizeEmail(body.email) : null;
-    if (!email) return json(res, 400, { error: 'email' });
-
-    const { rows: recent } = await pool.query(
-      `SELECT count(*) FROM login_codes WHERE email = $1 AND created_at > now() - interval '1 hour'`,
-      [email],
-    );
-    if (Number(recent[0].count) >= 5) return json(res, 200, { ok: true });
-
-    await pool.query(
-      `UPDATE login_codes SET used_at = now() WHERE email = $1 AND used_at IS NULL`,
-      [email],
-    );
-    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-    await pool.query(
-      `INSERT INTO login_codes (id, email, code_hash, expires_at, created_at)
-       VALUES ($1, $2, $3, now() + interval '10 minutes', now())`,
-      [randomUUID(), email, hmac(`${email}:${code}`)],
-    );
-    if (process.env.AUTH_LOG_CODES === '1') console.log('login_code', email, code);
-    if (!(await sendCode(email, code))) return json(res, 503, { error: 'unavailable' });
-    return json(res, 200, { ok: true });
-  }
-
-  if (pathname === '/api/auth/verify' && req.method === 'POST') {
-    const body = await readBody(req);
-    const email = body ? normalizeEmail(body.email) : null;
-    const code = body && typeof body.code === 'string' ? body.code : '';
-    if (!/^\d{6}$/.test(code)) return json(res, 400, { error: 'code' });
-    if (!email) return json(res, 401, { error: 'code' });
-
-    const client = await pool.connect();
+  async function ready() {
+    if (!env.DATABASE_URL || !db) return err(503, 'database_not_configured')
+    if (!env.AUTH_SECRET) return err(503, 'auth_not_configured')
     try {
-      await client.query('BEGIN');
-      const { rows } = await client.query(
-        `SELECT id FROM login_codes
-         WHERE email = $1 AND used_at IS NULL AND expires_at > now() AND code_hash = $2
-         ORDER BY created_at DESC LIMIT 1`,
-        [email, hmac(`${email}:${code}`)],
-      );
-      if (rows.length === 0) {
-        await client.query('ROLLBACK');
-        return json(res, 401, { error: 'code' });
-      }
-      await client.query(`UPDATE login_codes SET used_at = now() WHERE id = $1`, [rows[0].id]);
-
-      let { rows: userRows } = await client.query(`SELECT id FROM users WHERE email = $1`, [email]);
-      let userId;
-      if (userRows.length === 0) {
-        userId = randomUUID();
-        await client.query(`INSERT INTO users (id, email, created_at) VALUES ($1, $2, now())`, [userId, email]);
-      } else {
-        userId = userRows[0].id;
-      }
-
-      const raw = randomBytes(32).toString('base64url');
-      await client.query(
-        `INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES ($1, $2, now() + interval '30 days', now())`,
-        [hmac(raw), userId],
-      );
-      await client.query('COMMIT');
-      setCookie(res, raw, { secure: isSecure(req) });
-      return json(res, 200, { email });
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
+      await db.migrate()
+      return null
+    } catch {
+      console.error('database migrate failed')
+      return err(503, 'database_unavailable')
     }
   }
 
-  if (pathname === '/api/auth/logout' && req.method === 'POST') {
-    const cookies = parseCookies(req.headers.cookie);
-    const raw = cookies[COOKIE_NAME];
-    if (raw) await pool.query(`DELETE FROM sessions WHERE token_hash = $1`, [hmac(raw)]);
-    setCookie(res, '', { clear: true, secure: isSecure(req) });
-    res.writeHead(204);
-    return res.end();
+  async function sessionOf(request) {
+    const token = tokenFrom(request.headers)
+    if (!token) return null
+    const stamp = now()
+    const session = await db.readSession(hmacHex(env.AUTH_SECRET, token), stamp)
+    if (!session) return null
+    const slid = await db.slideSession(session.sessionId, addMillis(stamp, SESSION_MS), stamp)
+    if (!slid) return null
+    return { ...session, token }
   }
 
-  if (pathname === '/api/me' && req.method === 'GET') {
-    const user = await currentUser(req);
-    if (!user) return json(res, 401, { error: 'session' });
-    await slideSession(user.tokenHash);
-    return json(res, 200, { id: user.userId, email: user.email });
-  }
+  async function requestCode(request) {
+    const parsed = readJson(request)
+    if (parsed.error) return parsed.error
+    const email = normalizeEmail(parsed.value?.email)
+    if (!email) return err(400, 'invalid_email')
+    const blocked = await ready()
+    if (blocked) return blocked
+    if (!env.RESEND_API_KEY || !env.MAIL_FROM) return err(503, 'email_not_configured')
 
-  if (pathname === '/api/transactions' && req.method === 'POST') {
-    const user = await currentUser(req);
-    if (!user) return json(res, 401, { error: 'session' });
-    const body = await readBody(req);
-    const list = body ? body.transactions : null;
-    if (!Array.isArray(list) || list.length === 0 || list.length > 500) {
-      return json(res, 400, { error: 'row', index: 0 });
-    }
-    for (let i = 0; i < list.length; i++) {
-      const row = list[i];
-      const idOk = typeof row?.id === 'string' && row.id.length >= 1 && row.id.length <= 64 && /^[A-Za-z0-9_-]+$/.test(row.id);
-      const dateOk = typeof row?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date);
-      const amountOk = typeof row?.amountCents === 'number' && Number.isInteger(row.amountCents) && row.amountCents >= 1 && row.amountCents <= 99_999_999;
-      const categoryOk = CATEGORIES.has(row?.category);
-      const createdOk = typeof row?.createdAt === 'string' && !Number.isNaN(Date.parse(row.createdAt));
-      const updatedOk = typeof row?.updatedAt === 'string' && !Number.isNaN(Date.parse(row.updatedAt));
-      const deletedOk = row?.deletedAt === undefined || row?.deletedAt === null || (typeof row.deletedAt === 'string' && !Number.isNaN(Date.parse(row.deletedAt)));
-      if (!idOk || !dateOk || !amountOk || !categoryOk || !createdOk || !updatedOk || !deletedOk) {
-        return json(res, 400, { error: 'row', index: i });
-      }
-    }
-
-    const client = await pool.connect();
+    const stamp = now()
+    let recent
     try {
-      await client.query('BEGIN');
-      for (const row of list) {
-        await client.query(
-          `INSERT INTO transactions (user_id, id, date, amount_cents, category, created_at, updated_at, deleted_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-           ON CONFLICT (user_id, id) DO UPDATE SET
-             date = EXCLUDED.date, amount_cents = EXCLUDED.amount_cents, category = EXCLUDED.category,
-             created_at = EXCLUDED.created_at, updated_at = EXCLUDED.updated_at, deleted_at = EXCLUDED.deleted_at
-           WHERE EXCLUDED.updated_at > transactions.updated_at`,
-          [user.userId, row.id, row.date, row.amountCents, row.category, row.createdAt, row.updatedAt, row.deletedAt ?? null],
-        );
-      }
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
+      recent = await db.countRecentCodes(email, addMillis(stamp, -HOUR_MS))
+    } catch {
+      console.error('database read failed')
+      return err(503, 'database_unavailable')
     }
-    return json(res, 200, { ok: true });
+    if (recent >= SEND_LIMIT) return err(429, 'rate_limited')
+
+    const code = newCode()
+    let stored
+    try {
+      stored = await db.replaceActiveCode({
+        email,
+        codeHash: hmacHex(env.AUTH_SECRET, code),
+        expiresAt: addMillis(stamp, CODE_MS),
+        now: stamp,
+      })
+      await sendMail({ to: email, code })
+    } catch (error) {
+      if (stored?.id) {
+        try { await db.invalidateCode(stored.id, stamp) } catch { /* the send result still stands */ }
+      }
+      if (error?.code === 'send_failed') return err(502, 'send_failed')
+      console.error('auth request failed')
+      return err(503, 'database_unavailable')
+    }
+    return json(200, { ok: true })
   }
 
-  if (pathname === '/api/transactions' && req.method === 'GET') {
-    const user = await currentUser(req);
-    if (!user) return json(res, 401, { error: 'session' });
-    const url = new URL(req.url, 'http://x');
-    const since = url.searchParams.get('since');
-    if (since !== null && Number.isNaN(Date.parse(since))) return json(res, 400, { error: 'since' });
+  async function verify(request) {
+    const parsed = readJson(request)
+    if (parsed.error) return parsed.error
+    const email = normalizeEmail(parsed.value?.email)
+    if (!email) return err(400, 'invalid_email')
+    const code = normalizeCode(parsed.value?.code)
+    if (!code) return err(400, 'invalid_code')
+    const blocked = await ready()
+    if (blocked) return blocked
 
-    const { rows } = since
-      ? await pool.query(
-          `SELECT id, date, amount_cents, category, created_at, updated_at, deleted_at FROM transactions
-           WHERE user_id = $1 AND updated_at > $2 ORDER BY updated_at ASC, id ASC`,
-          [user.userId, since],
-        )
-      : await pool.query(
-          `SELECT id, date, amount_cents, category, created_at, updated_at, deleted_at FROM transactions
-           WHERE user_id = $1 ORDER BY updated_at ASC, id ASC`,
-          [user.userId],
-        );
+    const stamp = now()
+    let active
+    try {
+      active = await db.findActiveCode(email, stamp)
+    } catch {
+      console.error('database read failed')
+      return err(503, 'database_unavailable')
+    }
+    if (!active || !hmacEqual(env.AUTH_SECRET, code, active.codeHash)) {
+      if (active) {
+        try { await db.recordFailure(active.id, stamp) } catch {
+          console.error('database write failed')
+          return err(503, 'database_unavailable')
+        }
+      }
+      return err(401, 'invalid_code')
+    }
 
-    return json(res, 200, {
-      transactions: rows.map((r) => ({
-        id: r.id,
-        date: r.date,
-        amountCents: r.amount_cents,
-        category: r.category,
-        createdAt: r.created_at.toISOString(),
-        updatedAt: r.updated_at.toISOString(),
-        deletedAt: r.deleted_at ? r.deleted_at.toISOString() : null,
-      })),
-    });
+    const token = newToken()
+    let user
+    try {
+      user = await db.consumeCodeAndOpenSession({
+        codeId: active.id,
+        email,
+        tokenHash: hmacHex(env.AUTH_SECRET, token),
+        expiresAt: addMillis(stamp, SESSION_MS),
+        now: stamp,
+      })
+    } catch {
+      console.error('database write failed')
+      return err(503, 'database_unavailable')
+    }
+    if (!user) return err(401, 'invalid_code')
+    return withSession(json(200, { email: user.email }), token, request.https)
   }
 
-  return json(res, 404, { error: 'not_found' });
+  async function logout(request) {
+    const token = tokenFrom(request.headers)
+    if (token && env.AUTH_SECRET && env.DATABASE_URL && db) {
+      try {
+        await db.migrate()
+        await db.deleteSessionByHash(hmacHex(env.AUTH_SECRET, token))
+      } catch {
+        console.error('logout failed')
+      }
+    }
+    return empty(204, { 'set-cookie': sessionCookie('', { secure: Boolean(request.https), maxAge: 0 }) })
+  }
+
+  async function me(request) {
+    const blocked = await ready()
+    if (blocked) return blocked
+    let session
+    try {
+      session = await sessionOf(request)
+    } catch {
+      console.error('database read failed')
+      return err(503, 'database_unavailable')
+    }
+    if (!session) return err(401, 'unauthorized')
+    return withSession(json(200, { id: session.userId, email: session.email }), session.token, request.https)
+  }
+
+  async function getTransactions(request) {
+    const blocked = await ready()
+    if (blocked) return blocked
+    let session
+    try {
+      session = await sessionOf(request)
+    } catch {
+      console.error('database read failed')
+      return err(503, 'database_unavailable')
+    }
+    if (!session) return err(401, 'unauthorized')
+    try {
+      const transactions = await db.listTransactions(session.userId)
+      return withSession(json(200, { transactions }), session.token, request.https)
+    } catch {
+      console.error('database read failed')
+      return err(503, 'database_unavailable')
+    }
+  }
+
+  async function postTransactions(request) {
+    const blocked = await ready()
+    if (blocked) return blocked
+    let session
+    try {
+      session = await sessionOf(request)
+    } catch {
+      console.error('database read failed')
+      return err(503, 'database_unavailable')
+    }
+    if (!session) return err(401, 'unauthorized')
+    const parsed = readJson(request)
+    if (parsed.error) return withSession(parsed.error, session.token, request.https)
+    const batch = validateBatch(parsed.value)
+    if (batch.error) return withSession(err(400, batch.error), session.token, request.https)
+    try {
+      const result = await db.applyTransactions(session.userId, batch.rows)
+      return withSession(json(200, { accepted: result.accepted }), session.token, request.https)
+    } catch {
+      console.error('database write failed')
+      return err(503, 'database_unavailable')
+    }
+  }
+
+  return async function dispatch(request) {
+    const method = request.method || 'GET'
+    const path = request.path
+    if (method === 'OPTIONS') return empty(204)
+    try {
+      if (path === '/api/auth/request') {
+        return method === 'POST' ? await requestCode(request) : err(405, 'method_not_allowed')
+      }
+      if (path === '/api/auth/verify') {
+        return method === 'POST' ? await verify(request) : err(405, 'method_not_allowed')
+      }
+      if (path === '/api/auth/logout') {
+        return method === 'POST' ? await logout(request) : err(405, 'method_not_allowed')
+      }
+      if (path === '/api/me') {
+        return method === 'GET' ? await me(request) : err(405, 'method_not_allowed')
+      }
+      if (path === '/api/transactions') {
+        if (method === 'GET') return await getTransactions(request)
+        if (method === 'POST') return await postTransactions(request)
+        return err(405, 'method_not_allowed')
+      }
+      return err(404, 'not_found')
+    } catch {
+      console.error('api failed')
+      return err(500, 'server_error')
+    }
+  }
 }
