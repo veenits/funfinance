@@ -14,7 +14,17 @@ export async function sendLoginCode({ apiKey, from, to, code, fetchImpl = fetch 
       }),
       signal: AbortSignal.timeout(10_000),
     })
-    if (!res.ok) throw sendFailed()
+    if (!res.ok) {
+      let detail = {}
+      try { detail = await res.json() } catch { /* keep the status if the body is not JSON */ }
+      console.error(JSON.stringify({
+        source: 'resend',
+        status: res.status,
+        name: detail?.name || '',
+        message: detail?.message || '',
+      }))
+      throw sendFailed()
+    }
   } catch (error) {
     if (error?.code === 'send_failed') throw error
     throw sendFailed()
