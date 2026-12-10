@@ -10,6 +10,7 @@ export async function sendLoginCode({ apiKey, from, to, code, fetchImpl = fetch 
         from,
         to: [to],
         subject: 'Your Fun Finance code',
+        html: `Your Fun Finance sign-in code is <strong>${code}</strong>. It expires in 10 minutes.`,
         text: `Your Fun Finance sign-in code is ${code}. It expires in 10 minutes.\n\nIf you did not ask for this, you can ignore this email.\n`,
       }),
       signal: AbortSignal.timeout(10_000),
