@@ -22,13 +22,13 @@ describe('checkSession', () => {
     await Dexie.delete('pocketpal')
   })
 
-  it('keeps the signed-in session when the session check gets a transient error', async () => {
+  it('keeps the signed-in session when /api/me returns 503', async () => {
     api.me.mockResolvedValue({ id: 'user-1', email: 'user@example.com' })
     api.pullTransactions.mockResolvedValue([])
     await checkSession()
     expect(getAccountState().status).toBe('signedIn')
 
-    api.me.mockRejectedValue(new Error('API 503'))
+    api.me.mockRejectedValue(Object.assign(new Error('API 503'), { status: 503 }))
     await checkSession()
 
     expect(getAccountState()).toMatchObject({

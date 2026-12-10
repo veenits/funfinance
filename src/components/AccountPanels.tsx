@@ -3,6 +3,7 @@ import { copy } from '../copy'
 import { CURRENCY_CODES, CURRENCY_NAMES, isCurrencyCode, type CurrencyCode } from '../domain/currency'
 import { chooseBring, chooseEmpty, requestCode, verifyCode } from '../lib/account'
 import { ApiError } from '../lib/api'
+import { authErrorMessage } from '../lib/auth-errors'
 import type { ThemeChoice } from '../lib/theme'
 
 const field = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 dark:border-stone-500 dark:bg-stone-900 dark:text-stone-100'
@@ -168,7 +169,7 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
       setSent(true)
       setWait(30)
     } catch (errorLike) {
-      setError(errorLike instanceof ApiError && errorLike.status === 400 ? copy.auth.errorEmailInvalid : copy.auth.errorNetwork)
+      setError(authErrorMessage(errorLike, copy.auth.errorEmailInvalid, copy.auth.errorUnavailable, copy.auth.errorNetwork))
     } finally {
       setBusy(false)
     }
@@ -187,7 +188,9 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
       await verifyCode(email.trim(), code)
       onClose()
     } catch (errorLike) {
-      setError(errorLike instanceof ApiError ? copy.auth.errorCode : copy.auth.errorNetwork)
+      setError(errorLike instanceof ApiError && errorLike.status !== 503
+        ? copy.auth.errorCode
+        : authErrorMessage(errorLike, copy.auth.errorCode, copy.auth.errorUnavailable, copy.auth.errorNetwork))
       setBusy(false)
     }
   }

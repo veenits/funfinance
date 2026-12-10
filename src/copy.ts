@@ -83,6 +83,7 @@ export const copy = {
     continue: 'Continue',
     errorEmailInvalid: 'Enter a valid email address.',
     errorCode: "That code didn't work or has expired. Try resending it.",
+    errorUnavailable: 'Account sign-in is temporarily unavailable. Your local entries are still safe.',
     errorNetwork: "Couldn't connect. Check your connection and try again.",
   },
   bringOrStart: {
