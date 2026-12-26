@@ -24,10 +24,10 @@ export async function sendLoginCode({ apiKey, from, to, code, fetchImpl = fetch 
         name: detail?.name || '',
         message: detail?.message || '',
       }))
-      throw sendFailed()
+      throw res.status === 422 ? recipientRejected() : sendFailed()
     }
   } catch (error) {
-    if (error?.code === 'send_failed') throw error
+    if (error?.code === 'send_failed' || error?.code === 'recipient_rejected') throw error
     throw sendFailed()
   }
 }
@@ -35,5 +35,11 @@ export async function sendLoginCode({ apiKey, from, to, code, fetchImpl = fetch 
 function sendFailed() {
   const error = new Error('send_failed')
   error.code = 'send_failed'
+  return error
+}
+
+function recipientRejected() {
+  const error = new Error('recipient_rejected')
+  error.code = 'recipient_rejected'
   return error
 }

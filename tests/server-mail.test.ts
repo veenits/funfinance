@@ -25,4 +25,11 @@ describe('Resend login-code request', () => {
     })
     expect(options.signal).toBeDefined()
   })
+
+  it('classifies a Resend 422 as a rejected recipient', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: false, status: 422 })
+
+    await expect(sendLoginCode({ apiKey: 're_test_key', from: 'login@yieldtracker.info', to: 'user@example.com', code: '123456', fetchImpl }))
+      .rejects.toMatchObject({ code: 'recipient_rejected' })
+  })
 })

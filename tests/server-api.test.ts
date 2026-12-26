@@ -44,4 +44,16 @@ describe('auth request API', () => {
     await expect(dispatch(request({ email: 'user@example.com' }))).resolves.toMatchObject({ status: 200 })
     expect(error.mock.calls.flat().join(' ')).not.toContain('123456')
   })
+
+  it('returns a clear client error when Resend rejects the recipient', async () => {
+    const deps = baseDeps()
+    deps.db.countRecentCodes.mockResolvedValue(0)
+    deps.sendMail.mockRejectedValue(Object.assign(new Error('recipient_rejected'), { code: 'recipient_rejected' }))
+    const dispatch = createApi(deps)
+
+    await expect(dispatch(request({ email: 'user@example.com' }))).resolves.toMatchObject({
+      status: 400,
+      body: JSON.stringify({ error: 'recipient_rejected' }),
+    })
+  })
 })
