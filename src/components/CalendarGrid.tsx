@@ -31,20 +31,25 @@ function DayButton({
   today,
   selected,
   compact,
+  allowanceSource,
   onSelect,
 }: {
   cell: DayCell
   today: string
   selected: boolean
   compact: boolean
+  allowanceSource: MonthView['allowanceSource']
   onSelect: (date: string) => void
 }) {
   const [y, m] = cell.date.split('-').map(Number)
   const dayName = `${MONTHS[m - 1]} ${cell.day}`
   const future = cell.state === 'future'
+  const noAllowance = allowanceSource === 'none'
   const isToday = cell.date === today
   const cents = cell.valueCents ?? 0
-  const spoken = spokenSigned(cents, readStoredCurrency())
+  const unset = noAllowance && !future && cents === 0
+  const spoken = noAllowance && future ? copy.legend.none : unset ? copy.legend.none : spokenSigned(cents, readStoredCurrency())
+  const amount = noAllowance && future ? '' : unset ? '—' : formatSigned(cents, { compact, currency: readStoredCurrency() })
   const label = future
     ? `${dayName}, ${copy.futureDay}, ${spoken}`
     : isToday
@@ -67,7 +72,7 @@ function DayButton({
     >
       <span className="font-semibold">{cell.day}</span>
       <span className={`whitespace-nowrap font-medium tabular-nums ${future ? futureAmountClass(cents) : ''}`} data-testid="day-value">
-        {formatSigned(cents, { compact, currency: readStoredCurrency() })}
+        {amount}
       </span>
     </button>
   )
@@ -103,6 +108,7 @@ export function CalendarGrid({
             today={today}
             selected={selected === cell.date}
             compact={compact}
+            allowanceSource={view.allowanceSource}
             onSelect={onSelect}
           />
         ))}
@@ -110,7 +116,7 @@ export function CalendarGrid({
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700" aria-label="Colour key">
         <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-emerald-300 bg-emerald-100" />+ {copy.legend.green}</li>
         <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-rose-300 bg-rose-100" />− {copy.legend.red}</li>
-        <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-stone-300 bg-stone-100" />$0.00 {copy.legend.neutral}</li>
+        <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-stone-300 bg-stone-100" />{view.allowanceSource === 'none' ? `— ${copy.legend.none}` : `$0.00 ${copy.legend.neutral}`}</li>
         <li className="flex items-center gap-1.5"><i className="size-3 rounded border border-dashed border-stone-200 bg-stone-50" />{copy.legend.ahead}</li>
       </ul>
     </div>
