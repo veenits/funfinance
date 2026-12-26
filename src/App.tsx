@@ -164,7 +164,11 @@ export default function App() {
                 )}
               </div>
               <div className="lg:col-start-1 lg:row-start-2">
-                <WhereItWent rows={whereRows} />
+                <WhereItWent
+                  rows={whereRows}
+                  isCurrentMonth={month === monthKeyOf(today)}
+                  onFirstSpend={() => setSheet({})}
+                />
               </div>
               <div className="lg:col-start-1 lg:row-start-3">
                 <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">

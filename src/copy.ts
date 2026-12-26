@@ -26,6 +26,7 @@ export const copy = {
   whereItWent: {
     title: 'Where it went',
     empty: 'No spending yet this month',
+    firstSpend: 'Log your first spend',
   },
   detail: {
     selectPrompt: 'Select a day.',
