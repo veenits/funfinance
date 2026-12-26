@@ -14,7 +14,7 @@ export function PerDayHeader({ view }: { view: MonthView }) {
     <dl className="grid grid-cols-3 gap-2" data-testid="per-day-header">
       <div className={item}>
         <dt className={label}>{copy.header.earned}</dt>
-        <dd className="mt-1 text-lg font-semibold text-stone-900 sm:text-xl" data-testid="earned-per-day">
+        <dd className="mt-1 text-sm font-semibold text-stone-900" data-testid="earned-per-day">
           {formatMoney(header.earnedPerDay, currency)}
         </dd>
         {view.allowanceSource === 'estimate' && (
@@ -25,14 +25,14 @@ export function PerDayHeader({ view }: { view: MonthView }) {
       </div>
       <div className={item}>
         <dt className={label}>{copy.header.spent}</dt>
-        <dd className="mt-1 text-lg font-semibold text-stone-900 sm:text-xl" data-testid="spent-per-day">
+        <dd className="mt-1 text-sm font-semibold text-stone-900" data-testid="spent-per-day">
           {formatMoney(header.spentPerDay, currency)}
         </dd>
       </div>
       <div className={item}>
         <dt className={label}>{copy.header.net}</dt>
         <dd
-          className={`mt-1 text-lg font-semibold sm:text-xl ${TEXT[header.netState]}`}
+          className={`mt-1 text-sm font-semibold ${TEXT[header.netState]}`}
           data-testid="net-per-day"
           data-state={header.netState}
           aria-label={spokenSigned(header.netPerDay, currency)}
