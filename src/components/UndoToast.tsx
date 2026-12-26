@@ -9,7 +9,7 @@ export function UndoToast({ onUndo }: { onUndo: () => void }) {
   return (
     <div
       role="status"
-      className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-stone-900 px-5 py-3 text-sm text-stone-50 shadow-xl"
+      className="fixed bottom-24 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-stone-900 px-5 py-3 text-sm text-stone-50 shadow-xl md:bottom-5"
     >
       <p>{undoCopy.deleted}</p>
       <span aria-hidden="true">·</span>
