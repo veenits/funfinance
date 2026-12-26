@@ -40,6 +40,7 @@ export const copy = {
   },
   form: {
     addTitle: 'Add a transaction',
+    advancedTitle: 'Advanced entry',
     editTitle: 'Edit transaction',
     amount: 'Amount',
     category: 'Category',

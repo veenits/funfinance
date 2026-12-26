@@ -76,6 +76,7 @@ export default function App() {
   }
   // Item 12: bumped by the income card's "Add income" button to focus Advanced entry with Pay preselected.
   const [incomeFocusRequest, setIncomeFocusRequest] = useState(0)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const [sheet, setSheet] = useState<{ date?: IsoDate } | null>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
@@ -168,19 +169,25 @@ export default function App() {
                   rows={whereRows}
                   isCurrentMonth={month === monthKeyOf(today)}
                   onFirstSpend={() => setSheet({})}
+                  onAdvancedEntry={() => {
+                    setAdvancedOpen(true)
+                    requestAnimationFrame(() => document.getElementById('advanced-entry')?.scrollIntoView({ block: 'start' }))
+                  }}
                 />
               </div>
-              <div className="lg:col-start-1 lg:row-start-3">
-                <section aria-labelledby="add-title" className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
-                  <h2 id="add-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.addTitle}</h2>
-                  <TransactionForm
-                    today={today}
-                    onSubmit={add}
-                    presetRequest={incomeFocusRequest || undefined}
-                    presetCategory="pay"
-                  />
-                </section>
-              </div>
+              {advancedOpen && (
+                <div className="lg:col-start-1 lg:row-start-3">
+                  <section id="advanced-entry" aria-labelledby="advanced-entry-title" className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
+                    <h2 id="advanced-entry-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.advancedTitle}</h2>
+                    <TransactionForm
+                      today={today}
+                      onSubmit={add}
+                      presetRequest={incomeFocusRequest || undefined}
+                      presetCategory="pay"
+                    />
+                  </section>
+                </div>
+              )}
             </div>
           </>
         )}
