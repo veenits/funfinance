@@ -5,13 +5,39 @@
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import App from '../../src/App'
 import { IncomeCard } from '../../src/components/IncomeCard'
 import { TransactionForm } from '../../src/components/TransactionForm'
 import { copy } from '../../src/copy'
 import { todayIso } from '../../src/domain'
 
+vi.mock('../../src/lib/useToday', () => ({ useToday: () => '2026-12-25' }))
+vi.mock('../../src/lib/useMonthTransactions', () => ({ useMonthTransactions: () => [] }))
+vi.mock('../../src/lib/usePrevMonthIncome', () => ({ usePrevMonthIncome: () => 0 }))
+vi.mock('../../src/lib/useTheme', () => ({ useTheme: () => ['system', vi.fn()] }))
+vi.mock('../../src/lib/account', () => ({
+  checkSession: vi.fn(),
+  chooseBring: vi.fn(),
+  chooseEmpty: vi.fn(),
+  getAccountState: () => ({ status: 'signedOut' }),
+  logOut: vi.fn(),
+  requestCode: vi.fn(),
+  subscribeAccount: () => () => {},
+  verifyCode: vi.fn(),
+}))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+window.matchMedia = (query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  addListener: () => {},
+  removeListener: () => {},
+  dispatchEvent: () => false,
+}) as unknown as MediaQueryList
 
 const TODAY = todayIso(new Date())
 
@@ -90,5 +116,17 @@ describe('item 12: TransactionForm preset-focus contract', () => {
     rerender(<TransactionForm today={TODAY} onSubmit={submit} presetRequest={2} presetCategory="pay" />)
     expect(select.value).toBe('pay')
     expect(document.activeElement).toBe(amount)
+  })
+})
+
+describe('item 12: Add income opens the hidden advanced entry', () => {
+  it('reveals the form and focuses amount with Pay selected', () => {
+    mount(<App />)
+    const addIncome = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Add income') as HTMLButtonElement
+    act(() => addIncome.click())
+    expect(container.querySelector('#advanced-entry-title')?.textContent).toBe('Advanced entry')
+    expect(container.querySelector('#add-category')).not.toBeNull()
+    expect((container.querySelector('#add-category') as HTMLSelectElement).value).toBe('pay')
+    expect(document.activeElement).toBe(container.querySelector('#add-amount'))
   })
 })

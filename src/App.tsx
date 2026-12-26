@@ -137,7 +137,10 @@ export default function App() {
         ) : (
           <>
             {view.allowanceSource === 'none' ? (
-              <IncomeCard onAddIncome={() => setIncomeFocusRequest((n) => n + 1)} />
+              <IncomeCard onAddIncome={() => {
+                setAdvancedOpen(true)
+                setIncomeFocusRequest((n) => n + 1)
+              }} />
             ) : (
               <>
                 <TodayLine view={view} />
