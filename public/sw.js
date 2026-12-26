@@ -2,7 +2,7 @@
  * Item 8: caches the app shell so the installed app opens offline.
  * Runtime caching: the first online visit stores HTML/JS/CSS/icons as they are fetched,
  * so hashed asset names never need to be listed here. Bump CACHE when the shell shape changes.
- * /health always goes to the network (server liveness, never cached).
+ * /health and all /api/ requests always go to the network (live/server data, never cached).
  */
 const CACHE = 'funfinance-shell-v1'
 const SHELL = ['/', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png']
@@ -22,7 +22,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname === '/health') return
+  if (
+    event.request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname === '/health' ||
+    url.pathname.startsWith('/api/')
+  ) return
   event.respondWith(
     caches.match(event.request).then(
       (cached) =>

@@ -7,6 +7,7 @@ const manifest = JSON.parse(readFileSync(new URL('../public/manifest.json', impo
   start_url: string
   icons: { src: string; sizes: string; type: string }[]
 }
+const serviceWorker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
 
 describe('item 8 — install manifest', () => {
   it('is named Fun Finance and standalone', () => {
@@ -28,5 +29,8 @@ describe('item 8 — install manifest', () => {
       : sourceHtml
     expect(sourceHtml).toMatch(/<link rel="manifest" href="\/manifest\.json" \/>/)
     expect(html).toMatch(/<link rel="manifest" href="\/manifest\.json" \/>/)
+  })
+  it('never caches API requests', () => {
+    expect(serviceWorker).toContain("url.pathname.startsWith('/api/')")
   })
 })
