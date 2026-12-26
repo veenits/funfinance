@@ -4,7 +4,7 @@
  * so hashed asset names never need to be listed here. Bump CACHE when the shell shape changes.
  * /health and all /api/ requests always go to the network (live/server data, never cached).
  */
-const CACHE = 'funfinance-shell-v1'
+const CACHE = 'funfinance-shell-v2'
 const SHELL = ['/', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
