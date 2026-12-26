@@ -115,7 +115,9 @@ async function handle(req, res) {
     }
   }
 
-  let file = normalize(join(root, path))
+  // Resolve the bare root explicitly so it cannot diverge from /index.html
+  // when the host applies a separate root-document route.
+  let file = path === '/' ? join(root, 'index.html') : normalize(join(root, path))
   // Must be root itself or inside root + separator; a sibling like dist-old must not pass.
   if (file !== root && !file.startsWith(root + sep)) return send(res, 403, { 'content-type': 'text/plain; charset=utf-8' }, 'forbidden')
 
