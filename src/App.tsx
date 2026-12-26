@@ -78,13 +78,23 @@ export default function App() {
   const [incomeFocusRequest, setIncomeFocusRequest] = useState(0)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [sheet, setSheet] = useState<{ date?: IsoDate } | null>(null)
+  const sheetOpenerRef = useRef<HTMLElement | null>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
+  const openSheet = (date?: IsoDate) => {
+    sheetOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setSheet({ date })
+  }
   const closeSheet = () => {
     const fromDetail = sheet?.date !== undefined
     setSheet(null)
-    if (fromDetail) requestAnimationFrame(() => document.getElementById('add-on-this-day')?.focus())
-    else fabRef.current?.focus()
+    const opener = sheetOpenerRef.current
+    sheetOpenerRef.current = null
+    requestAnimationFrame(() => {
+      if (opener) opener.focus()
+      else if (fromDetail) document.getElementById('add-on-this-day')?.focus()
+      else fabRef.current?.focus()
+    })
   }
 
   // Item 10: current month with real income only — hidden by item 6's prompt/estimate states and on other months.
@@ -98,7 +108,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-stone-200 bg-white/70 backdrop-blur dark:border-stone-700 dark:bg-stone-900/80">
+      <header inert={sheet !== null ? true : undefined} className="border-b border-stone-200 bg-white/70 backdrop-blur dark:border-stone-700 dark:bg-stone-900/80">
         <div className="mx-auto flex max-w-2xl items-start justify-between gap-3 px-4 py-4">
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-stone-900 dark:text-stone-100">{copy.appName}</h1>
@@ -121,7 +131,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-5 pb-16 lg:max-w-[63rem]">
+      <main inert={sheet !== null ? true : undefined} className="mx-auto max-w-2xl space-y-4 px-4 py-5 pb-16 lg:max-w-[63rem]">
         {txs === undefined ? (
           <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
         ) : (
@@ -155,7 +165,7 @@ export default function App() {
                     onClose={() => closeDetail(detail.date)}
                     onUpdate={(id, input) => updateTransaction(id, input, today)}
                     onDelete={deleteTransaction}
-                    onAddOnThisDay={() => setSheet({ date: detail.date })}
+                    onAddOnThisDay={() => openSheet(detail.date)}
                     onRestore={restoreTransaction}
                   />
                 ) : (
@@ -168,7 +178,7 @@ export default function App() {
                 <WhereItWent
                   rows={whereRows}
                   isCurrentMonth={month === monthKeyOf(today)}
-                  onFirstSpend={() => setSheet({})}
+                  onFirstSpend={() => openSheet()}
                   onAdvancedEntry={() => {
                     setAdvancedOpen(true)
                     requestAnimationFrame(() => document.getElementById('advanced-entry')?.scrollIntoView({ block: 'start' }))
@@ -193,17 +203,16 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-stone-200 px-4 py-6 text-center text-xs text-stone-600 dark:border-stone-700 dark:text-stone-400">{copy.footer}</footer>
-
       <button
         ref={fabRef}
         type="button"
         aria-label={copy.quickAdd.open}
-        onClick={() => setSheet({})}
+        onClick={() => openSheet()}
         className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-stone-800 text-2xl font-medium text-stone-50 shadow-lg transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
       >
         +
       </button>
+      <footer inert={sheet !== null ? true : undefined} className="border-t border-stone-200 px-4 py-6 text-center text-xs text-stone-600 dark:border-stone-700 dark:text-stone-400">{copy.footer}</footer>
       {sheet && <QuickAddSheet today={today} date={sheet.date} onSubmit={add} onClose={closeSheet} />}
       {menu && (
         <MenuSheet

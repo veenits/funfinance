@@ -29,6 +29,7 @@ export function QuickAddSheet({
   onClose: () => void
 }) {
   const amountRef = useRef<HTMLInputElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState<string>(() => readLastSpendCategory())
   const [error, setError] = useState<{ field: 'amount' | 'category' | 'date' | 'save'; message: string } | null>(null)
@@ -47,6 +48,18 @@ export function QuickAddSheet({
     document.body.style.overflow = 'hidden'
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current()
+      if (e.key !== 'Tab') return
+      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [])
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => {
@@ -100,9 +113,9 @@ export function QuickAddSheet({
   const title = isToday ? copy.quickAdd.title : copy.quickAdd.titleOnDay(friendlyDate(date))
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" aria-label={copy.quickAdd.close} onClick={onClose} className="absolute inset-0 cursor-default bg-stone-900/40" />
-      <div className="pp-sheet absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+    <div ref={dialogRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
+      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 cursor-default bg-stone-900/40" />
+      <div className="pp-sheet absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-stone-900">{title}</h2>
