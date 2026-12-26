@@ -114,6 +114,7 @@ export function createApi(deps) {
       if (stored?.id) {
         try { await db.invalidateCode(stored.id, stamp) } catch { /* the send result still stands */ }
       }
+      if (error?.code === 'recipient_rejected') return err(400, 'recipient_rejected')
       if (error?.code === 'send_failed') return err(502, 'send_failed')
       console.error('auth request failed')
       return err(503, 'database_unavailable')
