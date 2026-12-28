@@ -22,6 +22,7 @@ import { ApiError } from './lib/api'
 import { CURRENCY_CODES, CURRENCY_NAMES, readStoredCurrency, writeStoredCurrency, type CurrencyCode } from './domain/currency'
 import { useTheme } from './lib/useTheme'
 import { BringSheet, MenuSheet, SettingsSheet, SignInSheet } from './components/AccountPanels'
+import { HomeLanding } from './components/HomeLanding'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -105,6 +106,10 @@ export default function App() {
         : null,
     [view, month, today],
   )
+
+  if (account.status === 'signedOut') {
+    return <><HomeLanding onSignIn={() => setAccountSheet(true)} />{accountSheet && <SignInSheet onClose={() => setAccountSheet(false)} />}</>
+  }
 
   return (
     <div className="min-h-screen">
@@ -219,7 +224,7 @@ export default function App() {
       {sheet && <QuickAddSheet today={today} date={sheet.date} onSubmit={add} onClose={closeSheet} />}
       {menu && (
         <MenuSheet
-          accountRow={account.status === 'signedIn' ? 'in' : account.status === 'signedOut' ? 'out' : 'pending'}
+          accountRow={account.status === 'signedIn' ? 'in' : 'pending'}
           email={account.status === 'signedIn' ? account.email : ''}
           onClose={() => { setMenu(false); requestAnimationFrame(() => menuRef.current?.focus()) }}
           onSettings={() => { setMenu(false); setSettings(true) }}
