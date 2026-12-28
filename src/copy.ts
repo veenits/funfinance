@@ -2,6 +2,20 @@
 export const copy = {
   appName: 'Fun Finance',
   tagline: 'Your income, spread across the month. Each day shows how it went against your daily allowance.',
+  landing: {
+    eyebrow: 'A calmer way to plan your month',
+    title: 'Make room for the life you want.',
+    body: 'Fun Finance turns your income into a clear daily plan, so you can spend with intention and keep your next good day in view.',
+    signIn: 'Sign in to your plan',
+    note: 'Your plan stays yours. No bank connection required.',
+    previewTitle: 'Your month at a glance',
+    previewSubhead: 'A little clarity, every day.',
+    highlights: [
+      ['See the shape of your month', 'One simple daily allowance keeps the big picture close.'],
+      ['Notice what matters', 'A soft, visual rhythm makes decisions feel lighter.'],
+      ['Keep your plan close', 'Pick up wherever you left off, on any device.'],
+    ],
+  },
   loading: 'Opening your calendar…',
   storageUnavailable: "This browser isn't letting Fun Finance save on this device. Try a regular (non-private) window.",
   header: { earned: 'Earned / day', spent: 'Spent / day', net: 'Net / day', estimate: 'estimate' },
