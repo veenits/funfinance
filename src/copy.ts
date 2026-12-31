@@ -11,6 +11,27 @@ export const copy = {
     note: 'Your plan stays yours. No bank connection required.',
     previewTitle: 'Your month at a glance',
     previewSubhead: 'A little clarity, every day.',
+    /** Sample figures for the illustration only; no member data appears on the landing page. */
+    preview: {
+      amount: '$42.00',
+      days: [
+        [1, '+$42', 'under'],
+        [2, '+$18', 'under'],
+        [3, '−$12', 'over'],
+        [4, '+$30', 'under'],
+        [5, '+$42', 'under'],
+        [6, '−$8', 'over'],
+        [7, '+$25', 'under'],
+        [8, '+$36', 'under'],
+        [9, '+$42', 'under'],
+        [10, '+$42', 'ahead'],
+        [11, '+$42', 'ahead'],
+        [12, '+$42', 'ahead'],
+        [13, '+$42', 'ahead'],
+        [14, '+$42', 'ahead'],
+      ],
+    },
+    highlightsTitle: 'Why use Fun Finance',
     highlights: [
       ['See the shape of your month', 'One simple daily allowance keeps the big picture close.'],
       ['Notice what matters', 'A soft, visual rhythm makes decisions feel lighter.'],

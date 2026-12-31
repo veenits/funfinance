@@ -5,11 +5,12 @@ import { chooseBring, chooseEmpty, requestCode, verifyCode } from '../lib/accoun
 import { ApiError } from '../lib/api'
 import { authErrorMessage } from '../lib/auth-errors'
 import type { ThemeChoice } from '../lib/theme'
+import { btnPrimary, btnSecondary, errorText, fieldBase, fieldBorder, fieldBorderError, focusRing, label as labelClass, muted } from './ui'
 
-const field = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 dark:border-stone-500 dark:bg-stone-900 dark:text-stone-100'
-const primary = 'min-h-11 w-full rounded-full bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700'
-const choiceBtn = 'min-h-11 w-full rounded-xl border border-stone-300 bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:border-stone-500 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800'
-const rowBtn = 'flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-sm text-stone-900 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:text-stone-100 dark:hover:bg-stone-800'
+const primary = `w-full ${btnPrimary}`
+const choiceBtn = `w-full ${btnSecondary}`
+const rowBtn = `flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-stone-900 hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-stone-700 ${focusRing} focus-visible:-outline-offset-2`
+const list = 'divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 dark:divide-stone-700 dark:border-stone-700'
 
 function wellFormedEmail(raw: string): boolean {
   const email = raw.trim().toLowerCase()
@@ -39,12 +40,12 @@ function Shell({ title, onClose, children }: { title: string; onClose?: () => vo
     }
   }, [])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/40 p-4 sm:items-center">
-      <section role="dialog" aria-modal="true" aria-labelledby="panel-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl dark:bg-stone-900">
-        <div className="flex items-start justify-between gap-3">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/40 sm:items-center sm:p-4 dark:bg-black/60">
+      <section role="dialog" aria-modal="true" aria-labelledby="panel-title" className="pp-sheet w-full max-w-md rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl dark:bg-stone-800">
+        <div className="flex items-center justify-between gap-3">
           <h2 id="panel-title" ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-stone-900 outline-none dark:text-stone-100">{title}</h2>
           {onClose && (
-            <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center rounded-full border border-stone-300 px-3 text-sm text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:border-stone-500 dark:text-stone-100">
+            <button type="button" onClick={onClose} className={btnSecondary}>
               {copy.menu.close}
             </button>
           )}
@@ -72,16 +73,14 @@ export function MenuSheet({
 }) {
   return (
     <Shell title={copy.menu.open} onClose={onClose}>
-      <div className="mt-4 grid gap-1">
+      {accountRow === 'in' && <p className={`mt-3 break-all text-sm ${muted}`}>{email}</p>}
+      <div className={`mt-3 ${list}`}>
         <button type="button" className={rowBtn} onClick={onSettings}>
           {copy.menu.settings}
           <span aria-hidden="true">›</span>
         </button>
         {accountRow === 'in' ? (
-          <>
-            <p className="px-3 py-2 text-sm text-stone-600 dark:text-stone-400">{email}</p>
-            <button type="button" className={rowBtn} onClick={onLogOut}>{copy.menu.logOut}</button>
-          </>
+          <button type="button" className={rowBtn} onClick={onLogOut}>{copy.menu.logOut}</button>
         ) : accountRow === 'out' ? (
           <button type="button" className={rowBtn} onClick={onSignIn}>
             {copy.menu.signedOutRow}
@@ -114,17 +113,17 @@ export function SettingsSheet({
   return (
     <Shell title={copy.settings.title} onClose={onClose}>
       <fieldset className="mt-4" role="radiogroup" aria-label={copy.settings.appearance}>
-        <legend className="text-sm font-medium text-stone-700 dark:text-stone-300">{copy.settings.appearance}</legend>
-        <div className="mt-2 grid">
+        <legend className={labelClass}>{copy.settings.appearance}</legend>
+        <div className={`mt-2 ${list}`}>
           {options.map(([value, label]) => (
-            <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-stone-900 dark:text-stone-100">
-              <input type="radio" name="appearance" value={value} checked={theme === value} onChange={() => onTheme(value)} />
+            <label key={value} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 text-sm text-stone-900 hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-stone-700">
+              <input type="radio" name="appearance" value={value} checked={theme === value} onChange={() => onTheme(value)} className={`size-5 accent-teal-700 dark:accent-teal-300 ${focusRing}`} />
               {label}
             </label>
           ))}
         </div>
       </fieldset>
-      <label className="mt-4 block text-sm font-medium text-stone-700 dark:text-stone-300" htmlFor="settings-currency">
+      <label className={`mt-4 block ${labelClass}`} htmlFor="settings-currency">
         {copy.settings.currency}
         <select
           id="settings-currency"
@@ -132,7 +131,7 @@ export function SettingsSheet({
           onChange={(event) => {
             if (isCurrencyCode(event.target.value)) onCurrency(event.target.value)
           }}
-          className={`${field} mt-1`}
+          className={`${fieldBase} ${fieldBorder} mt-2`}
         >
           {CURRENCY_CODES.map((code) => (
             <option key={code} value={code}>{CURRENCY_NAMES[code]} ({code})</option>
@@ -199,7 +198,7 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
     <Shell title={copy.auth.title} onClose={onClose}>
       {!sent ? (
         <form noValidate className="mt-4 space-y-3" onSubmit={(event) => { event.preventDefault(); void send() }}>
-          <label className="block text-sm font-medium text-stone-700 dark:text-stone-300" htmlFor="account-email">{copy.auth.email}</label>
+          <label className={`block ${labelClass}`} htmlFor="account-email">{copy.auth.email}</label>
           <input
             id="account-email"
             type="email"
@@ -208,14 +207,14 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
             value={email}
             aria-invalid={error === copy.auth.errorEmailInvalid}
             onChange={(event) => setEmail(event.target.value)}
-            className={`${field} ${error === copy.auth.errorEmailInvalid ? 'border-rose-600' : ''}`}
+            className={`${fieldBase} ${error === copy.auth.errorEmailInvalid ? fieldBorderError : fieldBorder}`}
           />
           <button type="submit" className={primary} disabled={busy}>{copy.auth.emailContinue}</button>
         </form>
       ) : (
         <form className="mt-4 space-y-3" onSubmit={(event) => void verify(event)}>
-          <p className="text-sm text-stone-700 dark:text-stone-300">{copy.auth.codeSentTo(email.trim())}</p>
-          <label className="block text-sm font-medium text-stone-700 dark:text-stone-300" htmlFor="account-code">{copy.auth.codeLabel}</label>
+          <p className="break-words text-sm text-stone-700 dark:text-stone-300">{copy.auth.codeSentTo(email.trim())}</p>
+          <label className={`block ${labelClass}`} htmlFor="account-code">{copy.auth.codeLabel}</label>
           <input
             id="account-code"
             inputMode="numeric"
@@ -225,15 +224,15 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
             value={code}
             aria-invalid={error === copy.auth.errorCode}
             onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            className={`${field} tracking-[0.3em] ${error === copy.auth.errorCode ? 'border-rose-600' : ''}`}
+            className={`${fieldBase} tracking-[0.3em] ${error === copy.auth.errorCode ? fieldBorderError : fieldBorder}`}
           />
           <button type="submit" className={primary} disabled={busy}>{copy.auth.continue}</button>
-          <button type="button" className={`${choiceBtn}`} disabled={wait > 0 || busy} onClick={() => void send()}>
+          <button type="button" className={choiceBtn} disabled={wait > 0 || busy} onClick={() => void send()}>
             {wait > 0 ? `${copy.auth.resend} (${wait}s)` : copy.auth.resend}
           </button>
         </form>
       )}
-      {error && <p role="alert" className="mt-3 text-sm text-rose-800">{error}</p>}
+      {error && <p role="alert" className={`mt-3 ${errorText}`}>{error}</p>}
     </Shell>
   )
 }
@@ -258,8 +257,8 @@ export function BringSheet() {
         <button type="button" className={choiceBtn} disabled={busy} onClick={() => void bring()}>{copy.bringOrStart.bring}</button>
         <button type="button" className={choiceBtn} disabled={busy} onClick={() => void chooseEmpty()}>{copy.bringOrStart.startEmpty}</button>
       </div>
-      <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">{copy.bringOrStart.reassurance}</p>
-      {error && <p role="alert" className="mt-2 text-sm text-rose-800">{error}</p>}
+      <p className={`mt-3 text-sm ${muted}`}>{copy.bringOrStart.reassurance}</p>
+      {error && <p role="alert" className={`mt-2 ${errorText}`}>{error}</p>}
     </Shell>
   )
 }

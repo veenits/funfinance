@@ -3,6 +3,7 @@ import { CATEGORIES } from '../domain'
 import type { Category, IsoDate, Transaction, TransactionInput, ValidationResult } from '../domain'
 import { copy } from '../copy'
 import { readLastSpendCategory } from '../lib/lastSpendCategory'
+import { btnPrimary, btnSecondary, errorText, fieldBase, fieldBorder, fieldBorderError, label } from './ui'
 
 type Field = 'amount' | 'category' | 'date'
 
@@ -67,21 +68,20 @@ export function TransactionForm({
     }
   }
 
-  const input =
-    'w-full rounded-xl border bg-white px-3 py-2 text-base text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700'
-  const border = (f: Field) => (error?.field === f ? 'border-rose-600' : 'border-stone-300')
+  const border = (f: Field) => (error?.field === f ? fieldBorderError : fieldBorder)
   const msg = (f: Field) =>
     error?.field === f ? (
-      <p id={`${idp}-${f}-error`} role="alert" className="mt-1 text-sm text-rose-800">
+      <p id={`${idp}-${f}-error`} role="alert" className={`mt-1 ${errorText}`}>
         {error.message}
       </p>
     ) : null
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3" aria-label={editing ? copy.form.editTitle : copy.form.addTitle}>
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Editing happens inside the narrow day panel, so its fields stack. */}
+      <div className={`grid gap-3 ${editing ? '' : 'sm:grid-cols-3'}`}>
         <div>
-          <label htmlFor={`${idp}-amount`} className="mb-1 block text-sm font-medium text-stone-700">{copy.form.amount}</label>
+          <label htmlFor={`${idp}-amount`} className={`mb-1 block ${label}`}>{copy.form.amount}</label>
           <input
             ref={amountRef}
             id={`${idp}-amount`}
@@ -92,18 +92,18 @@ export function TransactionForm({
             onChange={(e) => setAmount(e.target.value)}
             aria-invalid={error?.field === 'amount'}
             aria-describedby={error?.field === 'amount' ? `${idp}-amount-error` : undefined}
-            className={`${input} ${border('amount')}`}
+            className={`${fieldBase} ${border('amount')}`}
           />
           {msg('amount')}
         </div>
         <div>
-          <label htmlFor={`${idp}-category`} className="mb-1 block text-sm font-medium text-stone-700">{copy.form.category}</label>
+          <label htmlFor={`${idp}-category`} className={`mb-1 block ${label}`}>{copy.form.category}</label>
           <select
             id={`${idp}-category`}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             aria-invalid={error?.field === 'category'}
-            className={`${input} ${border('category')}`}
+            className={`${fieldBase} ${border('category')}`}
           >
             <optgroup label={copy.form.moneyIn}>
               {CATEGORIES.filter((c) => c.direction === 'in').map((c) => (
@@ -119,7 +119,7 @@ export function TransactionForm({
           {msg('category')}
         </div>
         <div>
-          <label htmlFor={`${idp}-date`} className="mb-1 block text-sm font-medium text-stone-700">{copy.form.date}</label>
+          <label htmlFor={`${idp}-date`} className={`mb-1 block ${label}`}>{copy.form.date}</label>
           <input
             id={`${idp}-date`}
             type="date"
@@ -131,22 +131,18 @@ export function TransactionForm({
             }}
             aria-invalid={error?.field === 'date'}
             aria-describedby={error?.field === 'date' ? `${idp}-date-error` : undefined}
-            className={`${input} ${border('date')}`}
+            className={`${fieldBase} ${border('date')}`}
           />
           {msg('date')}
         </div>
       </div>
-      {error?.field === 'save' && <p role="alert" className="text-sm text-rose-800">{error.message}</p>}
+      {error?.field === 'save' && <p role="alert" className={errorText}>{error.message}</p>}
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-full bg-stone-800 px-5 py-2 text-sm font-medium text-stone-50 transition hover:bg-stone-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-        >
+        <button type="submit" disabled={busy} className={btnPrimary}>
           {editing ? copy.form.save : copy.form.add}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded-full border border-stone-300 px-5 py-2 text-sm font-medium text-stone-800 hover:bg-stone-100">
+          <button type="button" onClick={onCancel} className={btnSecondary}>
             {copy.form.cancel}
           </button>
         )}

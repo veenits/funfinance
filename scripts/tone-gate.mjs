@@ -11,6 +11,7 @@
  * so the gate does not trip over its own source.
  */
 
+import { fileURLToPath } from 'node:url'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
@@ -24,7 +25,7 @@ const BANNED_TOKENS = [
   'guilt',
 ]
 
-const DIST = new URL('../dist', import.meta.url).pathname
+const DIST = fileURLToPath(new URL('../dist', import.meta.url))
 
 function walk(directory) {
   const files = []

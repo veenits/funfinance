@@ -26,8 +26,12 @@ import { CURRENCY_CODES, CURRENCY_NAMES, readStoredCurrency, writeStoredCurrency
 import { useTheme } from './lib/useTheme'
 import { BringSheet, MenuSheet, SettingsSheet, SignInSheet } from './components/AccountPanels'
 import { HomeLanding } from './components/HomeLanding'
+import { btnSecondary, card, focusRing, heading, muted } from './components/ui'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** Header, main and footer share one column so their edges line up at every width. */
+const COLUMN = 'mx-auto max-w-2xl px-4 lg:max-w-[63rem]'
 
 export default function App() {
   const today = useToday()
@@ -120,113 +124,119 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <header inert={sheet !== null ? true : undefined} className="border-b border-stone-200 bg-white/70 backdrop-blur dark:border-stone-700 dark:bg-stone-900/80">
-        <div className="mx-auto flex max-w-2xl items-start justify-between gap-3 px-4 py-4">
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-stone-900 dark:text-stone-100">{copy.appName}</h1>
-            <p className="max-w-md text-sm text-stone-600 dark:text-stone-400">{copy.tagline}</p>
-            <span className="mt-2 inline-flex rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+        <div className={`${COLUMN} flex items-center gap-3 py-3`}>
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-stone-900 text-xl font-semibold text-white dark:bg-stone-100 dark:text-stone-900">+</span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base font-semibold leading-5 tracking-tight text-stone-900 dark:text-stone-100">{copy.appName}</h1>
+            <p className="text-xs text-teal-800 dark:text-teal-300">
               {account.status === 'signedIn' ? copy.status.signedIn : copy.status.signedOut}
-            </span>
-            {account.status === 'signedIn' && <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">{account.email}</p>}
+            </p>
           </div>
+          {/* On narrow screens the address lives in the menu. */}
+          {account.status === 'signedIn' && <p className={`hidden max-w-64 truncate text-xs sm:block ${muted}`}>{account.email}</p>}
           <button
             ref={menuRef}
             type="button"
             aria-label={copy.menu.open}
             aria-expanded={menu}
             onClick={() => setMenu(true)}
-            className="inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-stone-300 bg-white px-3 text-sm font-medium text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:border-stone-500 dark:bg-stone-900 dark:text-stone-100"
+            className={`shrink-0 bg-white dark:bg-stone-800 ${btnSecondary}`}
           >
             {copy.menu.open}
           </button>
         </div>
       </header>
 
-      <main inert={sheet !== null ? true : undefined} className="mx-auto max-w-2xl space-y-4 px-4 py-5 pb-16 lg:max-w-[63rem]">
+      {/* While the day sheet is open on a narrow screen, extra bottom space lets the calendar scroll above it. */}
+      <main inert={sheet !== null ? true : undefined} className={`${COLUMN} pt-4 lg:pb-16 lg:pt-6 ${detail ? 'pb-[70dvh]' : 'pb-8'}`}>
         {txs === undefined ? (
-          <p role="status" className="text-sm text-stone-600">{copy.loading}</p>
+          <p role="status" className={`text-sm ${muted}`}>{copy.loading}</p>
         ) : (
-          <>
-            {view.allowanceSource === 'none' ? (
-              <IncomeCard onAddIncome={() => {
-                setAdvancedOpen(true)
-                setIncomeFocusRequest((n) => n + 1)
-              }} />
-            ) : (
-              <>
-                <TodayLine view={view} />
-                {remainder && <MonthLeftLine remainder={remainder} />}
-                <PerDayHeader view={view} />
-              </>
-            )}
-            <MonthNav
-              label={`${MONTHS[m - 1]} ${y}`}
-              isCurrentMonth={month === monthKeyOf(today)}
-              onPrevious={() => go(-1)}
-              onNext={() => go(1)}
-              onToday={goToday}
-            />
-            <div className="grid gap-4 lg:grid-cols-[42rem_18rem] lg:items-start">
-              <div className="lg:col-start-1 lg:row-start-1">
-                <CalendarGrid view={view} today={today} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
-              </div>
-              <div className="lg:col-start-2 lg:row-start-1 lg:row-span-3">
-                {detail ? (
-                  <DayDetail
-                    key={detail.date}
-                    detail={detail}
-                    today={today}
-                    onClose={() => closeDetail(detail.date)}
-                    onUpdate={(id, input) => updateTransaction(id, input, today)}
-                    onDelete={deleteTransaction}
-                    onAddOnThisDay={() => openSheet(detail.date)}
-                    onRestore={restoreTransaction}
-                  />
-                ) : (
-                  <p data-testid="select-day-prompt" className="hidden text-sm text-stone-600 lg:block">
-                    {copy.detail.selectPrompt}
-                  </p>
-                )}
-              </div>
-              <div className="lg:col-start-1 lg:row-start-2">
-                <WhereItWent
-                  rows={whereRows}
-                  isCurrentMonth={month === monthKeyOf(today)}
-                  onFirstSpend={() => openSheet()}
-                  onAdvancedEntry={() => {
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+            {/* Summary and day detail: above the calendar on narrow screens, beside it on desktop. */}
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
+              {view.allowanceSource === 'none' ? (
+                <>
+                  <IncomeCard onAddIncome={() => {
                     setAdvancedOpen(true)
-                    requestAnimationFrame(() => document.getElementById('advanced-entry')?.scrollIntoView({ block: 'start' }))
-                  }}
-                />
-              </div>
-              {advancedOpen && (
-                <div className="lg:col-start-1 lg:row-start-3">
-                  <section id="advanced-entry" aria-labelledby="advanced-entry-title" className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
-                    <h2 id="advanced-entry-title" className="mb-3 text-base font-semibold text-stone-900">{copy.form.advancedTitle}</h2>
-                    <TransactionForm
-                      today={today}
-                      onSubmit={add}
-                      presetRequest={incomeFocusRequest || undefined}
-                      presetCategory="pay"
-                    />
-                  </section>
+                    setIncomeFocusRequest((n) => n + 1)
+                  }} />
+                  <p className={`px-1 text-center text-sm lg:text-left ${muted}`}>{copy.tagline}</p>
+                </>
+              ) : (
+                <div className={card}>
+                  <TodayLine view={view} />
+                  {remainder && <MonthLeftLine remainder={remainder} />}
+                  <PerDayHeader view={view} />
                 </div>
               )}
+              {detail ? (
+                <DayDetail
+                  key={detail.date}
+                  detail={detail}
+                  today={today}
+                  onClose={() => closeDetail(detail.date)}
+                  onUpdate={(id, input) => updateTransaction(id, input, today)}
+                  onDelete={deleteTransaction}
+                  onAddOnThisDay={() => openSheet(detail.date)}
+                  onRestore={restoreTransaction}
+                />
+              ) : (
+                <p data-testid="select-day-prompt" className={`hidden rounded-2xl border border-dashed border-stone-300 p-4 text-center text-sm lg:block dark:border-stone-600 ${muted}`}>
+                  {copy.detail.selectPrompt}
+                </p>
+              )}
             </div>
-          </>
+
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+              <div className="space-y-3 lg:rounded-2xl lg:border lg:border-stone-200 lg:bg-white lg:p-4 lg:dark:border-stone-700 lg:dark:bg-stone-800">
+                <MonthNav
+                  label={`${MONTHS[m - 1]} ${y}`}
+                  isCurrentMonth={month === monthKeyOf(today)}
+                  onPrevious={() => go(-1)}
+                  onNext={() => go(1)}
+                  onToday={goToday}
+                />
+                <CalendarGrid view={view} today={today} selected={selected} onSelect={(d) => setSelected((s) => (s === d ? null : d))} />
+              </div>
+              <WhereItWent
+                rows={whereRows}
+                isCurrentMonth={month === monthKeyOf(today)}
+                onFirstSpend={() => openSheet()}
+                onAdvancedEntry={() => {
+                  setAdvancedOpen(true)
+                  requestAnimationFrame(() => document.getElementById('advanced-entry')?.scrollIntoView({ block: 'start' }))
+                }}
+              />
+              {advancedOpen && (
+                <section id="advanced-entry" aria-labelledby="advanced-entry-title" className={`${card} p-4`}>
+                  <h2 id="advanced-entry-title" className={`mb-3 ${heading}`}>{copy.form.advancedTitle}</h2>
+                  <TransactionForm
+                    today={today}
+                    onSubmit={add}
+                    presetRequest={incomeFocusRequest || undefined}
+                    presetCategory="pay"
+                  />
+                </section>
+              )}
+            </div>
+          </div>
         )}
       </main>
 
+      {/* The bottom padding keeps the floating button clear of the last line of the page. */}
+      <footer inert={sheet !== null ? true : undefined} className={`border-t border-stone-200 px-4 pb-24 pt-6 text-center text-xs lg:pb-6 dark:border-stone-700 ${muted}`}>{copy.footer}</footer>
+      {/* On desktop the button lines up with the content column and says what it does. */}
       <button
         ref={fabRef}
         type="button"
         aria-label={copy.quickAdd.open}
         onClick={() => openSheet()}
-        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-stone-800 text-2xl font-medium text-stone-50 shadow-lg transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-20 flex h-14 min-w-14 items-center justify-center gap-2 rounded-full bg-stone-800 text-stone-50 shadow-lg transition hover:bg-stone-700 lg:bottom-6 lg:right-[calc((100vw-63rem)/2+1rem)] lg:px-6 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white ${focusRing} ${detail ? 'max-lg:invisible' : ''}`}
       >
-        +
+        <span aria-hidden="true" className="text-2xl font-medium leading-none">+</span>
+        <span className="hidden text-sm font-semibold lg:inline">{copy.quickAdd.open}</span>
       </button>
-      <footer inert={sheet !== null ? true : undefined} className="border-t border-stone-200 px-4 py-6 text-center text-xs text-stone-600 dark:border-stone-700 dark:text-stone-400">{copy.footer}</footer>
       {sheet && <QuickAddSheet today={today} date={sheet.date} onSubmit={add} onClose={closeSheet} />}
       {menu && (
         <MenuSheet

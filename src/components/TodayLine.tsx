@@ -2,8 +2,7 @@ import { formatMoney } from '../domain'
 import type { MonthView } from '../domain'
 import { copy } from '../copy'
 import { readStoredCurrency } from '../domain/currency'
-
-const TEXT = { green: 'text-emerald-800', red: 'text-rose-800', neutral: 'text-stone-700' } as const
+import { amountText } from './ui'
 
 /** Item 2: the lead header line — what's left of today's share. Only rendered on the current month. */
 export function TodayLine({ view }: { view: MonthView }) {
@@ -17,7 +16,7 @@ export function TodayLine({ view }: { view: MonthView }) {
       role="status"
       data-testid="today-line"
       data-state={today.state}
-      className={`rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-xl font-semibold sm:text-2xl dark:border-stone-700 dark:bg-stone-900 ${TEXT[today.state]}`}
+      className={`text-balance px-4 pt-4 text-center text-xl font-semibold tracking-tight sm:text-2xl lg:text-xl ${amountText[today.state]}`}
     >
       {text}
     </p>
