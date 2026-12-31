@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { createApi } from './api.mjs'
 import { isHttps } from './cookie.mjs'
 import { sendLoginCode } from './mail.mjs'
+import { createMemoryDb } from './memoryDb.mjs'
 import { createPgDb } from './pgDb.mjs'
+import { testLoginEnabled } from './testLogin.mjs'
 
 const root = resolve(fileURLToPath(new URL('../dist', import.meta.url)))
 const port = Number(process.env.PORT) || 10000
@@ -26,10 +28,20 @@ const env = {
   AUTH_SECRET: process.env.AUTH_SECRET || '',
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
   MAIL_FROM: process.env.MAIL_FROM || '',
+  TEST_LOGIN: process.env.TEST_LOGIN || '',
+  NODE_ENV: process.env.NODE_ENV || '',
+  RENDER: process.env.RENDER || '',
+}
+
+// A test run never touches a real database: it keeps everything in memory and only answers this machine.
+const testLogin = testLoginEnabled(env)
+if (testLogin) {
+  env.DATABASE_URL = 'memory'
+  env.AUTH_SECRET ||= randomBytes(32).toString('base64url')
 }
 
 const dispatch = createApi({
-  db: env.DATABASE_URL ? createPgDb(env.DATABASE_URL) : null,
+  db: testLogin ? createMemoryDb() : env.DATABASE_URL ? createPgDb(env.DATABASE_URL) : null,
   env,
   now: () => new Date().toISOString(),
   sendMail: ({ to, code }) => sendLoginCode({
@@ -135,4 +147,6 @@ createServer((req, res) => {
     if (!res.headersSent) send(res, 500, { 'content-type': 'text/plain; charset=utf-8' }, 'error')
     else res.end()
   })
-}).listen(port, () => console.log(`funfinance listening on ${port}`))
+}).listen(port, testLogin ? '127.0.0.1' : undefined, () => {
+  console.log(`funfinance listening on ${port}${testLogin ? ' (test/test sign-in on, data kept in memory)' : ''}`)
+})

@@ -37,6 +37,16 @@ export async function verifyCode(email: string, code: string): Promise<{ email: 
   return res.json()
 }
 
+/** Local test account only. The server answers 404 unless it was started with TEST_LOGIN=1. */
+export async function testSignIn(username: string, password: string): Promise<{ email: string }> {
+  const res = await call('/api/auth/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+  return res.json()
+}
+
 /** Clears the session cookie only. */
 export async function logout(): Promise<void> {
   await call('/api/auth/logout', { method: 'POST' })

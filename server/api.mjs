@@ -1,4 +1,5 @@
 import { hmacEqual, hmacHex, sessionCookie, SESSION_MAX_AGE, tokenFrom } from './cookie.mjs'
+import { TEST_EMAIL, testLoginEnabled } from './testLogin.mjs'
 import { normalizeCode, normalizeEmail, validateBatch } from './validate.mjs'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -168,6 +169,32 @@ export function createApi(deps) {
     return withSession(json(200, { email: user.email }), token, request.https)
   }
 
+  async function testSignIn(request) {
+    const parsed = readJson(request)
+    if (parsed.error) return parsed.error
+    if (parsed.value?.username !== 'test' || parsed.value?.password !== 'test') return err(401, 'invalid_credentials')
+    const blocked = await ready()
+    if (blocked) return blocked
+    const stamp = now()
+    const token = newToken()
+    // Reuses the email-code tables: make a code and spend it straight away, so no database changes.
+    const code = await db.replaceActiveCode({
+      email: TEST_EMAIL,
+      codeHash: hmacHex(env.AUTH_SECRET, token),
+      expiresAt: addMillis(stamp, CODE_MS),
+      now: stamp,
+    })
+    const user = await db.consumeCodeAndOpenSession({
+      codeId: code.id,
+      email: TEST_EMAIL,
+      tokenHash: hmacHex(env.AUTH_SECRET, token),
+      expiresAt: addMillis(stamp, SESSION_MS),
+      now: stamp,
+    })
+    if (!user) return err(503, 'database_unavailable')
+    return withSession(json(200, { email: user.email }), token, request.https)
+  }
+
   async function logout(request) {
     const token = tokenFrom(request.headers)
     if (token && env.AUTH_SECRET && env.DATABASE_URL && db) {
@@ -249,6 +276,9 @@ export function createApi(deps) {
       }
       if (path === '/api/auth/verify') {
         return method === 'POST' ? await verify(request) : err(405, 'method_not_allowed')
+      }
+      if (path === '/api/auth/test' && testLoginEnabled(env)) {
+        return method === 'POST' ? await testSignIn(request) : err(405, 'method_not_allowed')
       }
       if (path === '/api/auth/logout') {
         return method === 'POST' ? await logout(request) : err(405, 'method_not_allowed')

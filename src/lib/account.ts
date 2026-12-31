@@ -1,6 +1,6 @@
 import type { Transaction } from '../domain'
 import { db, type LocalTransaction } from './db'
-import { me, pullTransactions, pushTransactions, requestCode as apiRequestCode, verifyCode as apiVerifyCode, logout as apiLogout } from './api'
+import { me, pullTransactions, pushTransactions, requestCode as apiRequestCode, verifyCode as apiVerifyCode, logout as apiLogout, testSignIn as apiTestSignIn } from './api'
 
 export type AccountState =
   | { status: 'checking' }
@@ -116,6 +116,12 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
   const session = await me()
   await signedIn(session ?? verified)
   return true
+}
+
+export async function testSignIn(username: string, password: string): Promise<void> {
+  const verified = await apiTestSignIn(username, password)
+  const session = await me()
+  await signedIn(session ?? verified)
 }
 
 export async function logOut(): Promise<void> {

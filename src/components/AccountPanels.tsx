@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { copy } from '../copy'
 import { CURRENCY_CODES, CURRENCY_NAMES, isCurrencyCode, type CurrencyCode } from '../domain/currency'
-import { chooseBring, chooseEmpty, requestCode, verifyCode } from '../lib/account'
+import { chooseBring, chooseEmpty, requestCode, testSignIn, verifyCode } from '../lib/account'
 import { ApiError } from '../lib/api'
 import { authErrorMessage } from '../lib/auth-errors'
 import type { ThemeChoice } from '../lib/theme'
@@ -142,6 +142,34 @@ export function SettingsSheet({
   )
 }
 
+/** Dev server only (import.meta.env.DEV), so it is not in the built app. Pair it with `npm run start:test`. */
+function TestSignIn({ onDone }: { onDone: () => void }) {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    setError('')
+    try {
+      await testSignIn(username, password)
+      onDone()
+    } catch {
+      setError("Test sign-in didn't work. Start the server with npm run start:test.")
+    }
+  }
+  return (
+    <form noValidate className="mt-5 space-y-3 border-t border-stone-200 pt-4 dark:border-stone-700" onSubmit={(event) => void submit(event)}>
+      <p className={`text-sm ${muted}`}>Test account (local only)</p>
+      <label className={`block ${labelClass}`} htmlFor="test-username">Username</label>
+      <input id="test-username" autoComplete="off" autoCapitalize="none" value={username} onChange={(event) => setUsername(event.target.value)} className={`${fieldBase} ${fieldBorder}`} />
+      <label className={`block ${labelClass}`} htmlFor="test-password">Password</label>
+      <input id="test-password" type="password" autoComplete="off" value={password} onChange={(event) => setPassword(event.target.value)} className={`${fieldBase} ${fieldBorder}`} />
+      <button type="submit" className={choiceBtn}>Sign in as test user</button>
+      {error && <p role="alert" className={errorText}>{error}</p>}
+    </form>
+  )
+}
+
 export function SignInSheet({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -233,6 +261,7 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
         </form>
       )}
       {error && <p role="alert" className={`mt-3 ${errorText}`}>{error}</p>}
+      {import.meta.env.DEV && !sent && <TestSignIn onDone={onClose} />}
     </Shell>
   )
 }
