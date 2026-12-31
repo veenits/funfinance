@@ -4,6 +4,7 @@ import type { IsoDate, ValidationResult } from '../domain'
 import type { TransactionInput } from '../domain'
 import { copy } from '../copy'
 import { readLastSpendCategory } from '../lib/lastSpendCategory'
+import { btnPrimary, btnSecondary, errorText, fieldBase, fieldBorder, fieldBorderError, focusRing, heading, label as labelClass, muted } from './ui'
 
 /** Device-local short date for the sheet's fixed-day line, parsed from the ISO string. */
 function friendlyDate(date: IsoDate): string {
@@ -87,7 +88,7 @@ export function QuickAddSheet({
 
   const group = (direction: 'in' | 'out', label: string) => (
     <div>
-      <p className="mb-1 text-sm font-medium text-stone-700">{label}</p>
+      <p className={`mb-1 ${labelClass}`}>{label}</p>
       <div className="flex flex-wrap gap-2">
         {CATEGORIES.filter((c) => c.direction === direction).map((c) => {
           const selected = category === c.id
@@ -97,8 +98,10 @@ export function QuickAddSheet({
               type="button"
               aria-pressed={selected}
               onClick={() => setCategory(c.id)}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 ${
-                selected ? 'bg-stone-800 text-stone-50' : 'border border-stone-300 text-stone-800 hover:bg-stone-100'
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition ${focusRing} ${
+                selected
+                  ? 'border-stone-800 bg-stone-800 text-stone-50 dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900'
+                  : 'border-stone-300 text-stone-800 hover:bg-stone-100 dark:border-stone-500 dark:text-stone-100 dark:hover:bg-stone-700'
               }`}
             >
               {c.label}
@@ -114,20 +117,20 @@ export function QuickAddSheet({
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
-      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 cursor-default bg-stone-900/40" />
-      <div className="pp-sheet absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 cursor-default bg-stone-900/40 dark:bg-black/60" />
+      <div className="pp-sheet absolute inset-x-0 bottom-0 max-h-[100dvh] overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl dark:bg-stone-800">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-stone-900">{title}</h2>
-            <p className="text-sm text-stone-600">{isToday ? copy.quickAdd.todayLabel : friendlyDate(date)}</p>
+            <h2 className={heading}>{title}</h2>
+            <p className={`text-sm ${muted}`}>{isToday ? copy.quickAdd.todayLabel : friendlyDate(date)}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full border border-stone-300 px-3 py-1 text-sm text-stone-800 hover:bg-stone-100">
+          <button type="button" onClick={onClose} className={btnSecondary}>
             {copy.quickAdd.close}
           </button>
         </div>
-        <form onSubmit={submit} noValidate className="space-y-3" aria-label={title}>
+        <form onSubmit={submit} noValidate className="space-y-4" aria-label={title}>
           <div>
-            <label htmlFor="quick-amount" className="mb-1 block text-sm font-medium text-stone-700">{copy.form.amount}</label>
+            <label htmlFor="quick-amount" className={`mb-1 block ${labelClass}`}>{copy.form.amount}</label>
             <input
               ref={amountRef}
               id="quick-amount"
@@ -138,12 +141,10 @@ export function QuickAddSheet({
               onChange={(e) => setAmount(e.target.value)}
               aria-invalid={error?.field === 'amount'}
               aria-describedby={error?.field === 'amount' ? 'quick-amount-error' : undefined}
-              className={`w-full rounded-xl border bg-white px-3 py-2 text-base text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 ${
-                error?.field === 'amount' ? 'border-rose-600' : 'border-stone-300'
-              }`}
+              className={`${fieldBase} ${error?.field === 'amount' ? fieldBorderError : fieldBorder}`}
             />
             {error?.field === 'amount' && (
-              <p id="quick-amount-error" role="alert" className="mt-1 text-sm text-rose-800">
+              <p id="quick-amount-error" role="alert" className={`mt-1 ${errorText}`}>
                 {error.message}
               </p>
             )}
@@ -153,12 +154,8 @@ export function QuickAddSheet({
             {group('out', copy.form.moneyOut)}
             {group('in', copy.form.moneyIn)}
           </fieldset>
-          {error?.field === 'save' && <p role="alert" className="text-sm text-rose-800">{error.message}</p>}
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-full bg-stone-800 px-5 py-2.5 text-sm font-medium text-stone-50 transition hover:bg-stone-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-          >
+          {error?.field === 'save' && <p role="alert" className={errorText}>{error.message}</p>}
+          <button type="submit" disabled={busy} className={`w-full ${btnPrimary}`}>
             {copy.quickAdd.save}
           </button>
         </form>

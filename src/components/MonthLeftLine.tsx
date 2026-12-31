@@ -14,7 +14,7 @@ export function MonthLeftLine({ remainder }: { remainder: MonthRemainder }) {
     <p
       role="status"
       data-testid="month-left-line"
-      className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-center text-base font-medium text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+      className="text-balance px-4 pt-1 text-center text-base font-medium text-stone-700 dark:text-stone-300"
     >
       {text}
     </p>

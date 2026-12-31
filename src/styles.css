@@ -5,29 +5,17 @@
   color-scheme: light;
   --paper: #f6f5f1;
   --ink: #1f2937;
+  --bar-track: #e4e2da;
+  --bar-fill: #5b8d7d;
 }
 
+/* Page-level tokens only. Components set their own colours with `dark:` variants. */
 .dark {
   color-scheme: dark;
   --paper: #1c1917;
   --ink: #f5f5f4;
-  --surface: #292524;
-  --border: #78716c;
-  --ink-muted: #a8a29e;
-  --accent: #5eead4;
-
-  & .bg-white,
-  & .bg-white\/70 { background-color: #292524; }
-  & .text-stone-900,
-  & .text-stone-800,
-  & .text-stone-700 { color: var(--ink); }
-  & .text-stone-600 { color: var(--ink-muted); }
-  & .border-stone-200,
-  & .border-stone-300 { border-color: var(--border); }
-  & .bg-stone-50,
-  & .bg-stone-100 { background-color: #292524; }
-  & .hover\:bg-stone-100:hover { background-color: #44403c; }
-  & .divide-stone-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border); }
+  --bar-track: #44403c;
+  --bar-fill: #6fb3a0;
 }
 
 html,
@@ -56,7 +44,7 @@ body {
    state. The copy next to it carries the comparison, the bar just shows
    proportion (PM F3). */
 .pp-bar {
-  background: linear-gradient(to right, #5b8d7d 0%, #5b8d7d var(--ratio), #e4e2da var(--ratio), #e4e2da 100%);
+  background: linear-gradient(to right, var(--bar-fill) 0%, var(--bar-fill) var(--ratio), var(--bar-track) var(--ratio), var(--bar-track) 100%);
   border-radius: 999px;
 }
 
