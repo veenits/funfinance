@@ -14,7 +14,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check:tone": "node scripts/tone-gate.mjs",
-    "start": "node server/server.mjs"
+    "start": "node server/server.mjs",
+    "start:test": "TEST_LOGIN=1 node server/server.mjs"
   },
   "dependencies": {
     "dexie": "^4.0.0",
