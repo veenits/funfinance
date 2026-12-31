@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { addMonths, computeMonth, computeRemainder, dayDetail, monthKeyOf, spendByCategory } from './domain'
 import type { IsoDate, TransactionInput } from './domain'
 import { copy } from './copy'
@@ -19,6 +20,8 @@ import { usePrevMonthIncome } from './lib/usePrevMonthIncome'
 import { useToday } from './lib/useToday'
 import { checkSession, chooseBring, chooseEmpty, getAccountState, logOut, requestCode, subscribeAccount, verifyCode, type AccountState } from './lib/account'
 import { ApiError } from './lib/api'
+import { db } from './lib/db'
+import { readLocalOnly, writeLocalOnly } from './lib/localOnly'
 import { CURRENCY_CODES, CURRENCY_NAMES, readStoredCurrency, writeStoredCurrency, type CurrencyCode } from './domain/currency'
 import { useTheme } from './lib/useTheme'
 import { BringSheet, MenuSheet, SettingsSheet, SignInSheet } from './components/AccountPanels'
@@ -36,6 +39,8 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [theme, setTheme] = useTheme()
   const [currency, setCurrency] = useState<CurrencyCode>(() => readStoredCurrency())
+  const [localOnly, setLocalOnly] = useState(() => readLocalOnly())
+  const deviceCount = useLiveQuery(() => db.transactions.count(), [])
   useEffect(() => subscribeAccount(setAccount), [])
   useEffect(() => { void checkSession() }, [])
   const txs = useMonthTransactions(month)
@@ -107,8 +112,9 @@ export default function App() {
     [view, month, today],
   )
 
-  if (account.status === 'signedOut') {
-    return <><HomeLanding onSignIn={() => setAccountSheet(true)} />{accountSheet && <SignInSheet onClose={() => setAccountSheet(false)} />}</>
+  // The landing page is a first visit only: never in front of entries already saved on this device.
+  if (!localOnly && deviceCount === 0 && (account.status === 'signedOut' || account.status === 'codeSent')) {
+    return <><HomeLanding onSignIn={() => setAccountSheet(true)} onUseLocal={() => { writeLocalOnly(); setLocalOnly(true) }} />{accountSheet && <SignInSheet onClose={() => setAccountSheet(false)} />}</>
   }
 
   return (
@@ -224,7 +230,7 @@ export default function App() {
       {sheet && <QuickAddSheet today={today} date={sheet.date} onSubmit={add} onClose={closeSheet} />}
       {menu && (
         <MenuSheet
-          accountRow={account.status === 'signedIn' ? 'in' : 'pending'}
+          accountRow={account.status === 'signedIn' ? 'in' : account.status === 'checking' ? 'pending' : 'out'}
           email={account.status === 'signedIn' ? account.email : ''}
           onClose={() => { setMenu(false); requestAnimationFrame(() => menuRef.current?.focus()) }}
           onSettings={() => { setMenu(false); setSettings(true) }}

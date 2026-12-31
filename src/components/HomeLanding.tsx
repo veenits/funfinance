@@ -1,6 +1,6 @@
 import { copy } from '../copy'
 
-export function HomeLanding({ onSignIn }: { onSignIn: () => void }) {
+export function HomeLanding({ onSignIn, onUseLocal }: { onSignIn: () => void; onUseLocal: () => void }) {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f7f2] text-stone-900">
       <div className="relative mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:px-12">
@@ -38,7 +38,16 @@ export function HomeLanding({ onSignIn }: { onSignIn: () => void }) {
               >
                 {copy.landing.signIn} <span aria-hidden="true" className="ml-2">↗</span>
               </button>
-              <p className="text-xs text-stone-500">{copy.landing.note}</p>
+              <button
+                type="button"
+                onClick={onUseLocal}
+                className="min-h-12 rounded-full px-3 text-sm font-semibold text-teal-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
+              >
+                {copy.landing.useLocal}
+              </button>
+            </div>
+            <p className="mt-4 text-xs text-stone-500">{copy.landing.note}</p>
+            <div>
             </div>
           </div>
 

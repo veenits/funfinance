@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { addMonths, daysCounted, firstWeekday, isValidIsoDate, validateTransaction } from '../../src/domain'
 
@@ -48,7 +49,7 @@ describe('dates', () => {
 describe('domain purity', () => {
   it('imports nothing from React, Dexie, Express or Node', async () => {
     const { readdirSync, readFileSync } = await import('node:fs')
-    const dir = new URL('../../src/domain/', import.meta.url).pathname
+    const dir = fileURLToPath(new URL('../../src/domain/', import.meta.url))
     for (const f of readdirSync(dir)) {
       const src = readFileSync(dir + f, 'utf8')
       const imports = [...src.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1])

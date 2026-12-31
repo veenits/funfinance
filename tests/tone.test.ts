@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -21,7 +22,7 @@ function walk(directory: string): string[] {
 
 describe('tone', () => {
   it('has no banned token anywhere in the shipped source', () => {
-    const root = new URL('..', import.meta.url).pathname
+    const root = fileURLToPath(new URL('..', import.meta.url))
     const files = walk(join(root, 'src'))
     expect(files.length).toBeGreaterThan(0)
     const offenders: string[] = []

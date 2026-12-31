@@ -19,7 +19,7 @@ function mount() {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<HomeLanding onSignIn={() => {}} />))
+  act(() => root.render(<HomeLanding onSignIn={() => {}} onUseLocal={() => {}} />))
 }
 
 describe('signed-out home landing', () => {
@@ -36,10 +36,10 @@ describe('signed-out home landing', () => {
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
-    act(() => root.render(<HomeLanding onSignIn={() => { calls += 1 }} />))
+    act(() => root.render(<HomeLanding onSignIn={() => { calls += 1 }} onUseLocal={() => { calls += 10 }} />))
     const buttons = Array.from(container.querySelectorAll('button'))
-    expect(buttons).toHaveLength(2)
+    expect(buttons).toHaveLength(3)
     act(() => buttons.forEach((button) => button.click()))
-    expect(calls).toBe(2)
+    expect(calls).toBe(12)
   })
 })
